@@ -60,14 +60,14 @@ def _capacidade(d, c, r):
         d.eq(rf"N_q=N_\gamma=1{{,}}25\,\frac{{q_c}}{{95{{,}}76}}=1{{,}}25\cdot\frac{{{tx(v['qc'], 0)}}}{{95{{,}}76}}={tx(v['N'])}")
         d.p(f"O divisor 95,76 kPa converte qc para tsf, a unidade do método. Fatores com φ = {br(k['phi'], 1)}° e m = {br(v['m'], 3)}:")
         d.tab(["Fator", "Expressão", "Termo q", "Termo γ"],
-              [["Inclinação da carga, i", "(1 − H/V)²; (1 − H/V)^(m+1)", br(v["iq"], 3), br(v["ig"], 3)], ["Forma, s", "1 + (bef/lef)·tan φ; 1 − 0,4·bef/lef", br(v["sq"], 3), br(v["sg"], 3)],
+              [["Inclinação da carga, i", "(1 − H/V)^m; (1 − H/V)^(m+1)", br(v["iq"], 3), br(v["ig"], 3)], ["Forma, s", "1 + (bef/lef)·tan φ; 1 − 0,4·bef/lef", br(v["sq"], 3), br(v["sg"], 3)],
                ["Profundidade, d", "1 + 2·tan φ·(1 − sen φ)²·d/bef", br(v["dq"], 3), "–"], ["Base inclinada, b", "(1 − η·tan φ)²", br(v["b_incl"], 3), br(v["b_incl"], 3)],
                ["Terreno inclinado, g", "(1 − tan β)²", br(v["g_incl"], 3), br(v["g_incl"], 3)], ["Produto, K", "", br(v["Kq"], 3), br(v["Kg"], 3)]], titulo="Fatores de correção")
         d.eq(r"R_d=K_q\,\gamma\,d\,N_q+\frac{1}{2}\,K_\gamma\,\gamma\,b_{ef}\,N_\gamma")
         d.eq(rf"R_d={tx(v['Kq'], 3)}\cdot{tx(v['gama'])}\cdot{tx(dd)}\cdot{tx(v['N'])}+\frac{{1}}{{2}}\cdot{tx(v['Kg'], 3)}\cdot{tx(v['gama'])}\cdot{tx(b, 3)}\cdot{tx(v['N'])}={tx(v['Rd'])}\ kPa")
         return
     d.eq(rf"S_u=\frac{{q_c-\sigma_{{v0}}}}{{N_k}}=\frac{{{tx(v['qc'], 0)}-{tx(v['sv0'])}}}{{{tx(k['Nk'])}}}={tx(v['Su'])}\ kPa")
-    d.p(f"σv0 é a tensão vertical média entre a base e 1,5·bef. Nc = {br(v['Nc'], 3)}, das curvas de Skempton para d/bef = {br(v['db'])} e bef/lef = {br(bl)}.")
+    d.p(f"σv0 é a média das tensões verticais efetivas na base e a 1,5·bef abaixo dela. Nc = {br(v['Nc'], 3)}, das curvas de Skempton para d/bef = {br(v['db'])} e bef/lef = {br(bl)}.")
     d.eq(rf"K_c=1-1{{,}}3\,\frac{{H}}{{V}}={tx(v['Kc'], 3)}")
     d.eq(rf"R_d=K_c\,N_c\,S_u+\gamma\,d={tx(v['Kc'], 3)}\cdot{tx(v['Nc'], 3)}\cdot{tx(v['Su'])}{inc}+{tx(v['gama'])}\cdot{tx(dd)}={tx(v['Rd'])}\ kPa")
 
@@ -83,8 +83,10 @@ def _recalque(d, c, r, figs):
     d.p(f"A tensão de contato em serviço é {br(q['sigma'])} kPa. A tensão geostática na base, {GEOSTATICA[c['criterios']['geostatica']].split(' (')[0]}, é {br(q['s_or'])} kPa.")
     d.eq(rf"\sigma_{{ol}}={tx(q['sigma'])}-{tx(q['s_or'])}={tx(q['sol'])}\ kPa")
     d.eq(rf"C_1=1-0{{,}}5\,\frac{{\sigma_{{or}}}}{{\sigma_{{ol}}}}={tx(q['C1'], 3)}\geq 0{{,}}5\qquad C_2=1+0{{,}}2\,\log\frac{{{tx(q['t'])}}}{{0{{,}}1}}={tx(q['C2'], 3)}")
-    d.eq(rf"I_{{zp}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{\sigma_{{ol}}}}{{\sigma_{{zp}}}}}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{{tx(q['sol'])}}}{{{tx(q['szp'])}}}}}={tx(q['Izp'], 3)}")
-    d.p(f"Para l/b = {br(q['lb'])}, interpolando entre 1 e 10: χ = {br(q['chi'], 3)}, Iz na base = {br(q['Iz0'], 3)}, pico a {br(q['zp'])} m e fim da influência a {br(q['zf'])} m abaixo da base.")
+    d.p(f"O fator de influência tem dois diagramas: o da sapata quadrada, com pico em bef/2 = {br(q['b'] / 2)} m, e o da sapata corrida, com pico em bef = {br(q['b'])} m abaixo da base. Os picos são:")
+    d.eq(rf"I_{{zp1}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{\sigma_{{ol}}}}{{\sigma_{{zp1}}}}}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{{tx(q['sol'])}}}{{{tx(q['szp1'])}}}}}={tx(q['Izp1'], 3)}\qquad I_{{zp2}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{{tx(q['sol'])}}}{{{tx(q['szp2'])}}}}}={tx(q['Izp2'], 3)}")
+    d.p("O diagrama da quadrada parte de 0,1 e termina em 2·bef; o da corrida parte de 0,2 e termina em 4·bef. "
+        + ("Na sapata corrida vale o segundo" if math.isinf(q["l"]) else f"Para lef/bef = {br(q['lb'])}, Iz é interpolado entre os dois em cada profundidade") + f", e o fator de forma é χ = {br(q['chi'], 3)}. A soma vai até {br(q['zf'])} m abaixo da base.")
     d.img(figs.get("recalque"), "Fator de influência e recalque acumulado com a profundidade")
     ft = q["fatias"]
     n = 12

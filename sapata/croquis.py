@@ -63,8 +63,8 @@ def corte(c, r, arq):
     m = 0.55 * max(B, hz)
     x0, x1, zt, zb = -B / 2 - m, B / 2 + m, -0.35 * max(hz, 0.4 * B), hz + 0.6 * B
     fig, ax = plt.subplots(figsize=(6.3, 6.3 * min(1.1, (zb - zt) / (x1 - x0))))
-    _solo(ax, c, x0, x1, 0, zb)
     fg = hz - d
+    _solo(ax, c, x0, x1, max(fg, 0), zb)
     if fg > 0:
         ax.fill_between([x0, x1], 0, fg, color="white", zorder=3)
         ax.plot([x0, x1], [0, 0], "--", color="#2e7d32", lw=1.2, zorder=4)
@@ -143,13 +143,14 @@ def recalque(c, r, arq):
     if not q or not q["fatias"]:
         return None
     fig, (a, b) = plt.subplots(1, 2, figsize=(6.3, 4.2), sharey=True)
-    a.plot([q["Iz0"], q["Izp"], 0], [0, q["zp"], q["zf"]], color="#b71c1c", lw=1.6)
-    a.fill_betweenx([0, q["zp"], q["zf"]], 0, [q["Iz0"], q["Izp"], 0], color="#b71c1c", alpha=.12)
-    a.plot(q["Izp"], q["zp"], "o", color="#b71c1c", ms=4)
-    a.annotate(f"$I_{{zp}}$ = {br(q['Izp'], 3)}\nz = {br(q['zp'])} m", (q["Izp"], q["zp"]), xytext=(.97, .12), textcoords="axes fraction", ha="right", va="bottom", fontsize=9)
-    a.set(xlabel="Fator de influência $I_z$", ylabel="Profundidade abaixo da base (m)", xlim=(0, max(.7, 1.15 * q["Izp"])), ylim=(q["zf"] * 1.03, 0))
-    ac, xs, zs = 0.0, [0.0], [0.0]
-    for f in q["fatias"]:
+    ft, m = q["fatias"], 1.0
+    zs, iz = [ft[0]["z0"]] + [x["z1"] for x in ft], [ft[0]["Iz0"]] + [x["Iz1"] for x in ft]
+    m = max(iz)
+    a.plot(iz, zs, color="#b71c1c", lw=1.6)
+    a.fill_betweenx(zs, 0, iz, color="#b71c1c", alpha=.12)
+    a.set(xlabel="Fator de influência $I_z$", ylabel="Profundidade abaixo da base (m)", xlim=(0, 1.15 * m), ylim=(zs[-1] * 1.03, 0))
+    ac, xs, zs = 0.0, [0.0], [ft[0]["z0"]]
+    for f in ft:
         ac += f["parcela"]
         xs.append(q["C1"] * q["C2"] * q["sol"] * ac * 1000)
         zs.append(f["z1"])
@@ -184,7 +185,8 @@ def vista3d(c, r, arq):
             pol([(X, 0, a), (X, Y, a), (X, Y, b), (X, 0, b)], SOLOS[i % 6])
             pol([(-X, 0, a), (X, 0, a), (X, 0, b), (-X, 0, b)], SOLOS[i % 6])
     if c["na"] is not None and fg < c["na"] < zb:
-        ax.add_collection3d(Line3DCollection([[(-X, 0, -c["na"]), (X, 0, -c["na"])], [(X, 0, -c["na"]), (X, Y, -c["na"])]], colors=AGUA, lw=1.4, zorder=60))
+        n[0] += 1
+        ax.add_collection3d(Line3DCollection([[(-X, 0, -c["na"]), (X, 0, -c["na"])], [(X, 0, -c["na"]), (X, Y, -c["na"])]], colors=AGUA, lw=1.4, zorder=n[0]))
     h0 = min(0.0, fg) - .35 * max(lx, f["d"])
 
     def caixa(x0, x1, y0, y1, z0, z1):

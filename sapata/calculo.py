@@ -174,15 +174,15 @@ def capacidade(c, r, p):
         ml = (2 + 1 / bl) / (1 + 1 / bl) if bl else 1.0
         mb = (2 + bl) / (1 + bl)
         m = ml * math.cos(r["theta"]) ** 2 + mb * math.sin(r["theta"]) ** 2
-        iq, ig = (1 - HV) ** 2, (1 - HV) ** (m + 1)
+        iq, ig, ig5 = (1 - HV) ** m, (1 - HV) ** (m + 1), (1 - HV) ** (m - 1)        # Vesić; o GEO5 usa m − 1 no termo γ
         sq, sg = 1 + bl * math.tan(ph), 1 - 0.4 * bl
         dq = 1 + 2 * math.tan(ph) * (1 - math.sin(ph)) ** 2 * d / b
         Kq, Kg = iq * sq * dq * bq * gq, ig * sg * bq * gq
-        k.update(N=N, m=m, ml=ml, mb=mb, iq=iq, ig=ig, sq=sq, sg=sg, dq=dq, Kq=Kq, Kg=Kg, Rd=Kq * gama * d * N + 0.5 * Kg * gama * b * N)
+        k.update(N=N, m=m, ml=ml, mb=mb, iq=iq, ig=ig, sq=sq, sg=sg, dq=dq, Kq=Kq, Kg=Kg, Rd=Kq * gama * d * N + 0.5 * Kg * gama * b * N,
+                 Kg_geo5=Kg * ig5 / ig, Rd_geo5=Kq * gama * d * N + 0.5 * Kg * ig5 / ig * gama * b * N)
         return k
     nk, db = c["criterios"]["Nk"], d / b
-    n = 60
-    sv = sum(sigma_v(c, hz + 1.5 * b * (i + 0.5) / n, False) for i in range(n)) / n
+    sv = (sigma_v(c, hz) + sigma_v(c, hz + 1.5 * b)) / 2
     Su = (qc - sv) / nk
     Nc = interp(db, DB_NC, NC_CORR) + (interp(db, DB_NC, NC_QUAD) - interp(db, DB_NC, NC_CORR)) * bl
     Kc = 1 - 1.3 * HV
@@ -192,33 +192,37 @@ def capacidade(c, r, p):
 
 # ------------------------------------------------------------------ recalque (Schmertmann)
 def recalque(c, s, r, p):
+    """Diagramas de influência da sapata quadrada (l/b = 1) e da corrida (l/b ≥ 10), interpolados em cada profundidade."""
     f, k = c["fundacao"], c["criterios"]
-    hz, b, l = f["hz"], min(s["lx"], s["ly"]), max(s["lx"], s["ly"])
-    if f["tipo"] == "corrida":
-        b, l = s["lx"], math.inf
+    hz, b, l = f["hz"], r["bef"], r["lef"]
     lb = min(10.0, max(1.0, l / b))
     u = (lb - 1) / 9
-    chi, i0, zp, zf = 2.5 + u, 0.1 + 0.1 * u, b * (0.5 + 0.5 * u), b * (2 + 2 * u)
     s_or = {"original": sigma_v(c, hz), "final": sigma_v(c, hz) - sigma_v(c, hz - f["d"]), "nao": 0.0}[k["geostatica"]]
     sol = max(0.0, r["sigma"] - s_or)
-    out = {"b": b, "l": l, "lb": lb, "chi": chi, "Iz0": i0, "zp": zp, "zf": zf, "s_or": s_or, "sigma": r["sigma"], "sol": sol, "carga": r["carga"],
-           "completo": p[-1][0] >= hz + zf - 1e-9, "t": k["t"], "C2": 1 + 0.2 * math.log10(k["t"] / 0.1)}
+    B, L = min(s["lx"], s["ly"]), max(s["lx"], s["ly"])                       # fim da zona de influência com os lados inteiros, como no GEO5
+    zf = 4 * s["lx"] if f["tipo"] == "corrida" else 2 * B * (1 + (min(10.0, L / B) - 1) / 9)
+    out = {"b": b, "l": l, "lb": lb, "u": u, "chi": 2.5 + u, "zf": zf, "s_or": s_or, "sigma": r["sigma"], "sol": sol, "carga": r["carga"],
+           "completo": p[-1][0] >= hz + zf - 1e-9, "t": k["t"], "C2": 1 + 0.2 * math.log10(k["t"] / 0.1), "szp1": sigma_v(c, hz + b / 2), "szp2": sigma_v(c, hz + b)}
     if sol <= 0:
-        return {**out, "C1": 0.5, "szp": sigma_v(c, hz + zp), "Izp": 0.5, "soma": 0.0, "s": 0.0, "fatias": []}
-    szp = sigma_v(c, hz + zp)
-    izp = 0.5 + 0.1 * math.sqrt(sol / szp)
+        return {**out, "C1": 0.5, "Izp1": 0.5, "Izp2": 0.5, "soma": 0.0, "s": 0.0, "fatias": []}
+    i1, i2 = (0.5 + 0.1 * math.sqrt(sol / x) for x in (out["szp1"], out["szp2"]))
+    out.update(Izp1=i1, Izp2=i2)
+
+    def iz(z):
+        q = 0.1 + (i1 - 0.1) * 2 * z / b if z <= b / 2 else max(0.0, i1 * (2 * b - z) / (1.5 * b))
+        g = 0.2 + (i2 - 0.2) * z / b if z <= b else max(0.0, i2 * (4 * b - z) / (3 * b))
+        return q + (g - q) * u
     c1 = max(0.5, 1 - 0.5 * s_or / sol)
-    iz = lambda z: i0 + (izp - i0) * z / zp if z <= zp else izp * (zf - z) / (zf - zp)  # noqa: E731
     t = trechos(p, hz, hz + zf)
-    cortes = sorted({z for z, _ in t} | ({hz + zp} if t and t[0][0] < hz + zp < t[-1][0] else set()))
+    cortes = sorted({z for z, _ in t} | {hz + x * b for x in (0.5, 1, 2) if t and t[0][0] < hz + x * b < t[-1][0]})
     fat, soma = [], 0.0
     for a, z in zip(cortes, cortes[1:]):
         zm, h = (a + z) / 2 - hz, z - a
         q = (qc_em(p, a) + qc_em(p, z)) / 2
-        parc = iz(zm) * h / (chi * q) if q > 0 else math.inf
+        parc = iz(zm) * h / (out["chi"] * q) if q > 0 else math.inf
         soma += parc
-        fat.append({"z0": a - hz, "z1": z - hz, "h": h, "Iz": iz(zm), "qc": q, "parcela": parc})
-    return {**out, "szp": szp, "Izp": izp, "C1": c1, "soma": soma, "s": c1 * out["C2"] * sol * soma, "fatias": fat}
+        fat.append({"z0": a - hz, "z1": z - hz, "h": h, "Iz": iz(zm), "Iz0": iz(a - hz), "Iz1": iz(z - hz), "qc": q, "parcela": parc})
+    return {**out, "C1": c1, "soma": soma, "s": c1 * out["C2"] * sol * soma, "fatias": fat}
 
 
 # ------------------------------------------------------------------ conjunto
@@ -253,13 +257,13 @@ def calcular(c):
         if "bef" not in r:
             continue
         for nome, p in es:
-            if tipo[r["carga"]] == "projeto":
+            if tipo[r["carga"]] in ("projeto", "todas"):
                 q = capacidade(c, r, p)
                 if q is None:
                     avisos.append(f"O ensaio {nome} não tem leituras abaixo da base da sapata.")
                     continue
                 vert.append({"carga": r["carga"], "cpt": nome, "sol": r, **q, "FS": q["Rd"] / r["sigma"]})
-            elif c["recalque"]:
+            if c["recalque"] and tipo[r["carga"]] in ("servico", "todas"):
                 reca.append({"cpt": nome, **recalque(c, s, r, p)})
     if any(not v["completo"] for v in vert):
         avisos.append("Há ensaio que termina antes de 1,5·bef abaixo da base: a média de qc usa só o trecho medido.")
@@ -267,7 +271,7 @@ def calcular(c):
         avisos.append("Há ensaio que termina antes do fim da zona de influência do recalque: o recalque calculado conta só o trecho medido e fica menor que o real.")
     if any(not v["HV_ok"] for v in vert):
         avisos.append(f"H/V passa de {HV_MAX[c['metodo']]:g}, limite de uso do método.".replace(".", ",", 1))
-    hor = [{"carga": r["carga"], "sol": r, **horizontal(c, r)} for r in sol if "bef" in r and tipo[r["carga"]] == "projeto"]
+    hor = [{"carga": r["carga"], "sol": r, **horizontal(c, r)} for r in sol if "bef" in r and tipo[r["carga"]] != "servico"]
     cv, ch, cr = min(vert, key=lambda v: v["FS"], default=None), min(hor, key=lambda v: v["FS"], default=None), max(reca, key=lambda v: v["s"], default=None)
     exc = max(sol, key=lambda r: r["et_rel"])
     ver = {"excentricidade": not tomba and max(exc["ex_rel"], exc["ey_rel"], exc["et_rel"]) <= k["e_adm"],
@@ -277,7 +281,7 @@ def calcular(c):
     arm = None
     if c["armadura"]:
         from . import concreto
-        arm = concreto.dimensionar(c, s, [r for r in sol if tipo[r["carga"]] == "projeto"])
+        arm = concreto.dimensionar(c, s, [r for r in sol if tipo[r["carga"]] != "servico"])
         ver["armadura"], ver["puncao"] = arm["ok_flexao"], arm["ok_puncao"]
         avisos += arm["avisos"]
     if tomba:

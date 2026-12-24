@@ -19,8 +19,8 @@ def mostrado(campo):
 
 
 class Tela:
-    def __init__(self, g):
-        self.g, self.raiz = g, None
+    def __init__(self, g, pasta=None):
+        self.g, self.raiz, self.pasta = g, None, pasta
 
     # ---------------------------------------------------------------- quadros
     def aberto(self):
@@ -62,6 +62,15 @@ class Tela:
                 if tentativa == 4:
                     raise
                 time.sleep(0.4)
+
+    def colunas(self, raiz=None, ativos=False):
+        """Campos por coluna, da esquerda para a direita, cada uma de cima para baixo."""
+        cs = self.campos(raiz, ativos)
+        cols = []
+        for x in sorted({c.rectangle().right for c in cs}):
+            if not cols or x - cols[-1] > 6:
+                cols.append(x)
+        return [[c for c in cs if 0 <= c.rectangle().right - x <= 6] for x in cols]
 
     def campos(self, raiz=None, ativos=True):
         return [c for c in self.ctrl("TEnvTextInputControl", raiz) if c.is_enabled() or not ativos]
@@ -130,7 +139,14 @@ class Tela:
     def erro(self):
         m = self.g._visivel("TMsgBox")
         if m is not None:
-            txt = " ".join(c.window_text() for c in m.descendants() if c.window_text()).strip()
+            txt = " ".join(c.window_text() for c in m.descendants() if c.window_text() and "OK" not in c.window_text()).strip()
+            if self.pasta:                              # o texto do aviso é desenhado: só a imagem mostra
+                try:
+                    from .foto import foto
+                    foto(m.handle, str(self.pasta / "aviso_geo5.png"))
+                    txt = txt or f"veja {self.pasta / 'aviso_geo5.png'}"
+                except Exception:  # noqa: BLE001
+                    pass
             self.g._responder(m, ("OK",))
             raise G.ErroGeo5(f"O GEO5 mostrou uma mensagem: {txt[:300]}")
 

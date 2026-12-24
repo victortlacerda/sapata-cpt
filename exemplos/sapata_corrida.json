@@ -1,0 +1,87 @@
+{
+ "nome": "Sapata corrida sob parede",
+ "obra": "",
+ "autor": "",
+ "metodo": "meyerhof",
+ "horizontal": "drenado",
+ "recalque": true,
+ "analise_para": "critico",
+ "cpts": [
+  {
+   "nome": "CPT-01",
+   "dh": 0,
+   "pontos": "0 1,0 10\n0,5 2,0 15\n1,0 3,0 20\n1,5 4,5 30\n2,0 5,0 35\n2,5 6,2 40\n3,0 5,8 42\n3,5 7,0 50\n4,0 8,1 55\n4,5 7,6 52\n5,0 9,0 60\n6,0 10,2 70\n7,0 11,0 75\n8,0 12,5 80\n9,0 13,0 85\n10,0 14,0 90"
+  }
+ ],
+ "camadas": [
+  {
+   "nome": "Areia fina",
+   "espessura": 3,
+   "gamma": 18,
+   "gamma_sat": 20
+  },
+  {
+   "nome": "Areia media",
+   "espessura": null,
+   "gamma": 19,
+   "gamma_sat": 21
+  }
+ ],
+ "na": 2.0,
+ "fundacao": {
+  "tipo": "corrida",
+  "hz": 1.2,
+  "d": 1.2,
+  "t": 0.4,
+  "s1": 0,
+  "s2": 0,
+  "gama1": 18
+ },
+ "geometria": {
+  "x": 1.4,
+  "cx": 0.25
+ },
+ "material": {
+  "gama": 25,
+  "fck": 25,
+  "fyk": 500
+ },
+ "cargas": [
+  {
+   "nome": "LC1",
+   "tipo": "projeto",
+   "N": 250,
+   "Mx": 0,
+   "My": -12,
+   "Hx": 10,
+   "Hy": 0
+  },
+  {
+   "nome": "LC1 serv",
+   "tipo": "servico",
+   "N": 180,
+   "Mx": 0,
+   "My": -9,
+   "Hx": 7,
+   "Hy": 0
+  }
+ ],
+ "criterios": {
+  "SFv": 3,
+  "SFh": 1.5,
+  "e_adm": 0.333,
+  "psi": 30,
+  "phi": 32,
+  "Nk": 15,
+  "t": 50,
+  "geostatica": "original",
+  "s_adm": 25
+ },
+ "armadura": {
+  "dimensionar": true,
+  "cob": 40,
+  "gama_f": 1.0,
+  "fi_x": 12.5,
+  "fi_y": 12.5
+ }
+}

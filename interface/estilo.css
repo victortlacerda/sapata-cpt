@@ -25,7 +25,7 @@ header select { display:inline-block; width:auto; margin:0; }
 .figuras svg { width:100%; height:100%; display:block; }
 .escolhida { margin:6px 0 12px; font-weight:600; }
 table { border-collapse:collapse; font-size:13px; margin:6px 0; } th, td { border-bottom:1px solid var(--linha); padding:4px 6px; text-align:right; } th { font-weight:600; vertical-align:bottom; }
-th:first-child, td:first-child { text-align:left; } td input:not([type=checkbox]) { margin:0; min-width:64px; } td input[type=text] { min-width:120px; } .rolar { overflow-x:auto; }
+th:first-child, td:first-child { text-align:left; } td input:not([type=checkbox]) { margin:0; min-width:64px; } td input[type=text] { min-width:120px; } .rolar { overflow-x:auto; } td select { margin:0; min-width:92px; } td input[inputmode] { min-width:58px; }
 .vista { padding:10px 14px; min-width:0; } .vista-topo { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
 #v3d { width:100%; height:300px; display:block; cursor:grab; touch-action:none; } #secao { position:relative; overflow:hidden; } #secao svg { display:block; }
 .cota { position:absolute; transform:translate(-50%,-50%); display:flex; align-items:center; font-size:11px; color:var(--verde); background:#fffffff0; border:1px dashed #8fbf9f; border-radius:3px; padding:0 2px; white-space:pre; line-height:16px; }
