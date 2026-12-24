@@ -1,0 +1,467 @@
+[
+ {
+  "nome": "centrada, meyerhof",
+  "caso": {
+   "nome": "Sapata em areia",
+   "obra": "",
+   "autor": "",
+   "metodo": "meyerhof",
+   "horizontal": "drenado",
+   "recalque": true,
+   "analise_para": "critico",
+   "cpts": [
+    {
+     "nome": "CPT-01",
+     "dh": 0,
+     "pontos": "0 1,0 10\n0,5 2,0 15\n1,0 3,0 20\n1,5 4,5 30\n2,0 5,0 35\n2,5 6,2 40\n3,0 5,8 42\n3,5 7,0 50\n4,0 8,1 55\n4,5 7,6 52\n5,0 9,0 60\n6,0 10,2 70\n7,0 11,0 75\n8,0 12,5 80\n9,0 13,0 85\n10,0 14,0 90"
+    }
+   ],
+   "camadas": [
+    {
+     "nome": "Areia fina",
+     "espessura": 3,
+     "gamma": 18,
+     "gamma_sat": 20
+    },
+    {
+     "nome": "Areia media",
+     "espessura": null,
+     "gamma": 19,
+     "gamma_sat": 21
+    }
+   ],
+   "na": 4,
+   "fundacao": {
+    "tipo": "centrica",
+    "hz": 1.5,
+    "d": 1.5,
+    "t": 0.6,
+    "s1": 0,
+    "s2": 0,
+    "gama1": 18
+   },
+   "geometria": {
+    "x": 2.4,
+    "y": 2.0,
+    "cx": 0.4,
+    "cy": 0.3
+   },
+   "material": {
+    "gama": 23,
+    "fck": 20,
+    "fyk": 500
+   },
+   "cargas": [
+    {
+     "nome": "LC1",
+     "tipo": "projeto",
+     "N": 800,
+     "Mx": 40,
+     "My": -60,
+     "Hx": 30,
+     "Hy": 20
+    },
+    {
+     "nome": "LC1 serv",
+     "tipo": "servico",
+     "N": 600,
+     "Mx": 30,
+     "My": -45,
+     "Hx": 20,
+     "Hy": 15
+    }
+   ],
+   "criterios": {
+    "SFv": 3,
+    "SFh": 1.5,
+    "e_adm": 0.333,
+    "psi": 20,
+    "phi": 20,
+    "Nk": 10,
+    "t": 100,
+    "geostatica": "original",
+    "s_adm": 25,
+    "a": 10
+   },
+   "armadura": {
+    "dimensionar": true,
+    "cob": 40,
+    "gama_f": 1.0,
+    "fi_x": 16,
+    "fi_y": 16,
+    "n_x": 4,
+    "n_y": 4
+   }
+  },
+  "geo5": {
+   "qc": 6.28,
+   "qc1": null,
+   "qc2": null,
+   "Cw1": 0.94,
+   "Cw2": 1.0,
+   "Ri": 0.92,
+   "N": null,
+   "Kq": null,
+   "Kg": null,
+   "Su": null,
+   "Kc": null,
+   "Nc": null,
+   "lef": 2.23,
+   "bef": 1.89,
+   "s_or": 27.0,
+   "sol": 196.12,
+   "C1": 0.93,
+   "C2": 1.6,
+   "chi": 2.52,
+   "Izp1": 0.71,
+   "Izp2": 0.68,
+   "ex_rel": 0.034,
+   "ey_rel": 0.028,
+   "et_rel": 0.044,
+   "sigma": 223.12,
+   "Rd": 1552.86,
+   "s": 26.02,
+   "carga": "Load No. 1",
+   "cpt": "CPT-01",
+   "FS_v": 6.96,
+   "Rdh": 342.88,
+   "H": 36.06,
+   "FS_h": 9.51,
+   "armadura": {
+    "x": {
+     "rho": 0.07,
+     "x": null,
+     "Mrd": null,
+     "Md": null
+    },
+    "y": {
+     "rho": 0.06,
+     "x": null,
+     "Mrd": null,
+     "Md": null
+    },
+    "puncao": {
+     "u0": 1.4,
+     "tau0": 1.44,
+     "rd2": 3.55,
+     "F0": 780.0,
+     "F": 593.7,
+     "dist": 0.41,
+     "u": 4.0,
+     "tau": 0.32,
+     "rd1": 0.59
+    }
+   }
+  }
+ },
+ {
+  "nome": "centrada, schmertmann",
+  "caso": {
+   "nome": "Sapata em areia",
+   "obra": "",
+   "autor": "",
+   "metodo": "schmertmann",
+   "horizontal": "drenado",
+   "recalque": true,
+   "analise_para": "critico",
+   "cpts": [
+    {
+     "nome": "CPT-01",
+     "dh": 0,
+     "pontos": "0 1,0 10\n0,5 2,0 15\n1,0 3,0 20\n1,5 4,5 30\n2,0 5,0 35\n2,5 6,2 40\n3,0 5,8 42\n3,5 7,0 50\n4,0 8,1 55\n4,5 7,6 52\n5,0 9,0 60\n6,0 10,2 70\n7,0 11,0 75\n8,0 12,5 80\n9,0 13,0 85\n10,0 14,0 90"
+    }
+   ],
+   "camadas": [
+    {
+     "nome": "Areia fina",
+     "espessura": 3,
+     "gamma": 18,
+     "gamma_sat": 20
+    },
+    {
+     "nome": "Areia media",
+     "espessura": null,
+     "gamma": 19,
+     "gamma_sat": 21
+    }
+   ],
+   "na": 4,
+   "fundacao": {
+    "tipo": "centrica",
+    "hz": 1.5,
+    "d": 1.5,
+    "t": 0.6,
+    "s1": 0,
+    "s2": 0,
+    "gama1": 18
+   },
+   "geometria": {
+    "x": 2.4,
+    "y": 2.0,
+    "cx": 0.4,
+    "cy": 0.3
+   },
+   "material": {
+    "gama": 23,
+    "fck": 20,
+    "fyk": 500
+   },
+   "cargas": [
+    {
+     "nome": "LC1",
+     "tipo": "projeto",
+     "N": 800,
+     "Mx": 40,
+     "My": -60,
+     "Hx": 30,
+     "Hy": 20
+    },
+    {
+     "nome": "LC1 serv",
+     "tipo": "servico",
+     "N": 600,
+     "Mx": 30,
+     "My": -45,
+     "Hx": 20,
+     "Hy": 15
+    }
+   ],
+   "criterios": {
+    "SFv": 3,
+    "SFh": 1.5,
+    "e_adm": 0.333,
+    "psi": 20,
+    "phi": 20,
+    "Nk": 10,
+    "t": 100,
+    "geostatica": "original",
+    "s_adm": 25,
+    "a": 10
+   },
+   "armadura": {
+    "dimensionar": true,
+    "cob": 40,
+    "gama_f": 1.0,
+    "fi_x": 16,
+    "fi_y": 16,
+    "n_x": 4,
+    "n_y": 4
+   }
+  },
+  "geo5": {
+   "qc": 5.93,
+   "qc1": 5.12,
+   "qc2": 6.86,
+   "Cw1": null,
+   "Cw2": null,
+   "Ri": null,
+   "N": 77.36,
+   "Kq": 1.54,
+   "Kg": 0.65,
+   "Su": null,
+   "Kc": null,
+   "Nc": null,
+   "lef": 2.23,
+   "bef": 1.89,
+   "s_or": 27.0,
+   "sol": 196.12,
+   "C1": 0.93,
+   "C2": 1.6,
+   "chi": 2.52,
+   "Izp1": 0.71,
+   "Izp2": 0.68,
+   "ex_rel": 0.034,
+   "ey_rel": 0.028,
+   "et_rel": 0.044,
+   "sigma": 223.12,
+   "Rd": 4077.38,
+   "s": 26.02,
+   "carga": "Load No. 1",
+   "cpt": "CPT-01",
+   "FS_v": 18.27,
+   "Rdh": 342.88,
+   "H": 36.06,
+   "FS_h": 9.51,
+   "armadura": {
+    "x": {
+     "rho": 0.07,
+     "x": null,
+     "Mrd": null,
+     "Md": null
+    },
+    "y": {
+     "rho": 0.06,
+     "x": null,
+     "Mrd": null,
+     "Md": null
+    },
+    "puncao": {
+     "u0": 1.4,
+     "tau0": 1.44,
+     "rd2": 3.55,
+     "F0": 780.0,
+     "F": 593.7,
+     "dist": 0.41,
+     "u": 4.0,
+     "tau": 0.32,
+     "rd1": 0.59
+    }
+   }
+  }
+ },
+ {
+  "nome": "centrada, skempton",
+  "caso": {
+   "nome": "Sapata em areia",
+   "obra": "",
+   "autor": "",
+   "metodo": "skempton",
+   "horizontal": "nao_drenado",
+   "recalque": true,
+   "analise_para": "critico",
+   "cpts": [
+    {
+     "nome": "CPT-01",
+     "dh": 0,
+     "pontos": "0 1,0 10\n0,5 2,0 15\n1,0 3,0 20\n1,5 4,5 30\n2,0 5,0 35\n2,5 6,2 40\n3,0 5,8 42\n3,5 7,0 50\n4,0 8,1 55\n4,5 7,6 52\n5,0 9,0 60\n6,0 10,2 70\n7,0 11,0 75\n8,0 12,5 80\n9,0 13,0 85\n10,0 14,0 90"
+    }
+   ],
+   "camadas": [
+    {
+     "nome": "Areia fina",
+     "espessura": 3,
+     "gamma": 18,
+     "gamma_sat": 20
+    },
+    {
+     "nome": "Areia media",
+     "espessura": null,
+     "gamma": 19,
+     "gamma_sat": 21
+    }
+   ],
+   "na": 4,
+   "fundacao": {
+    "tipo": "centrica",
+    "hz": 1.5,
+    "d": 1.5,
+    "t": 0.6,
+    "s1": 0,
+    "s2": 0,
+    "gama1": 18
+   },
+   "geometria": {
+    "x": 2.4,
+    "y": 2.0,
+    "cx": 0.4,
+    "cy": 0.3
+   },
+   "material": {
+    "gama": 23,
+    "fck": 20,
+    "fyk": 500
+   },
+   "cargas": [
+    {
+     "nome": "LC1",
+     "tipo": "projeto",
+     "N": 800,
+     "Mx": 40,
+     "My": -60,
+     "Hx": 30,
+     "Hy": 20
+    },
+    {
+     "nome": "LC1 serv",
+     "tipo": "servico",
+     "N": 600,
+     "Mx": 30,
+     "My": -45,
+     "Hx": 20,
+     "Hy": 15
+    }
+   ],
+   "criterios": {
+    "SFv": 3,
+    "SFh": 1.5,
+    "e_adm": 0.333,
+    "psi": 20,
+    "phi": 20,
+    "Nk": 10,
+    "t": 100,
+    "geostatica": "original",
+    "s_adm": 25,
+    "a": 10
+   },
+   "armadura": {
+    "dimensionar": true,
+    "cob": 40,
+    "gama_f": 1.0,
+    "fi_x": 16,
+    "fi_y": 16,
+    "n_x": 4,
+    "n_y": 4
+   }
+  },
+  "geo5": {
+   "qc": 5.93,
+   "qc1": 5.12,
+   "qc2": 6.86,
+   "Cw1": null,
+   "Cw2": null,
+   "Ri": null,
+   "N": null,
+   "Kq": null,
+   "Kg": null,
+   "Su": 587.49,
+   "Kc": 0.95,
+   "Nc": 7.26,
+   "lef": 2.23,
+   "bef": 1.89,
+   "s_or": 27.0,
+   "sol": 196.12,
+   "C1": 0.93,
+   "C2": 1.6,
+   "chi": 2.52,
+   "Izp1": 0.71,
+   "Izp2": 0.68,
+   "ex_rel": 0.034,
+   "ey_rel": 0.028,
+   "et_rel": 0.044,
+   "sigma": 223.12,
+   "Rd": 4079.05,
+   "s": 26.02,
+   "carga": "Load No. 1",
+   "cpt": "CPT-01",
+   "FS_v": 18.28,
+   "Rdh": 42.22,
+   "H": 36.06,
+   "FS_h": 1.17,
+   "armadura": {
+    "x": {
+     "rho": 0.07,
+     "x": null,
+     "Mrd": null,
+     "Md": null
+    },
+    "y": {
+     "rho": 0.06,
+     "x": null,
+     "Mrd": null,
+     "Md": null
+    },
+    "puncao": {
+     "u0": 1.4,
+     "tau0": 1.44,
+     "rd2": 3.55,
+     "F0": 780.0,
+     "F": 593.7,
+     "dist": 0.41,
+     "u": 4.0,
+     "tau": 0.32,
+     "rd1": 0.59
+    }
+   }
+  }
+ }
+]
