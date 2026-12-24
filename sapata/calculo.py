@@ -214,7 +214,7 @@ def recalque(c, s, r, p):
         return q + (g - q) * u
     c1 = max(0.5, 1 - 0.5 * s_or / sol)
     t = trechos(p, hz, hz + zf)
-    cortes = sorted({z for z, _ in t} | {hz + x * b for x in (0.5, 1, 2) if t and t[0][0] < hz + x * b < t[-1][0]})
+    cortes = sorted({z for z, _ in t} | {hz + x * b for x in (0.5, 1, 2, 4) if t and t[0][0] < hz + x * b < t[-1][0]})
     fat, soma = [], 0.0
     for a, z in zip(cortes, cortes[1:]):
         zm, h = (a + z) / 2 - hz, z - a
