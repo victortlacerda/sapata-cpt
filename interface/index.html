@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sapata por CPT · GEO5</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <div><h1>Sapata a partir de ensaio CPT</h1><p>Cálculo manual e conferência no GEO5 2024 (Spread Footing CPT)</p></div>
+  <div class="acoes"><label>Exemplo <select id="exemplo"></select></label>
+    <button id="abrir">Abrir caso</button><button id="salvar">Salvar caso</button><input type="file" id="arquivo" accept=".json" hidden></div>
+</header>
+<main>
+<section id="entrada">
+  <nav id="abas">
+    <button data-aba="projeto" class="ativa">Projeto e método</button><button data-aba="cpt">CPT</button><button data-aba="solo">Solo e água</button>
+    <button data-aba="fundacao">Fundação</button><button data-aba="cargas">Cargas</button><button data-aba="criterios">Análise</button>
+    <button data-aba="armadura">Armadura</button><button data-aba="calcular">Calcular</button>
+  </nav>
+
+  <div class="aba" id="aba-projeto">
+    <h2>Identificação <small>Project</small></h2>
+    <div class="campos">
+      <label class="largo">Nome do caso<input id="f_nome" type="text"></label>
+      <label class="largo">Obra<input id="f_obra" type="text"></label>
+      <label class="largo">Responsável<input id="f_autor" type="text"></label>
+    </div>
+    <h2>Método <small>Settings</small></h2>
+    <div class="campos">
+      <label class="largo">Capacidade de carga (Type of analysis)<select id="f_metodo">
+        <option value="meyerhof">Meyerhof: solo não coesivo, só com qc</option>
+        <option value="schmertmann">Schmertmann: solo não coesivo, com qc, γ e φ</option>
+        <option value="skempton">Skempton: solo coesivo, Su a partir de qc</option></select>
+        <span class="dica">Meyerhof e Schmertmann servem para areias. Skempton serve para argilas em condição não drenada.</span></label>
+      <label class="largo">Capacidade horizontal (Bearing capacity in the horizontal direction)<select id="f_horizontal">
+        <option value="drenado">condição drenada: V·tan ψ (drained conditions)</option>
+        <option value="nao_drenado">condição não drenada: mín(0,4·V; Aef·a) (undrained conditions)</option></select></label>
+      <label class="linha largo"><input type="checkbox" id="f_recalque"> Calcular o recalque por Schmertmann (Calculate settlement)</label>
+    </div>
+  </div>
+
+  <div class="aba" id="aba-cpt" hidden>
+    <h2>Ensaios <small>CPT</small></h2>
+    <p class="dica">Cole a tabela ou abra um arquivo de texto (txt ou csv) com três colunas: profundidade (m), resistência de ponta q<sub>c</sub> (MPa) e atrito lateral f<sub>s</sub> (kPa). O f<sub>s</sub> é opcional e não entra na sapata. As profundidades contam da boca do ensaio.</p>
+    <div id="cpts"></div>
+    <button id="mais-cpt">+ ensaio</button>
+    <h2>Ensaio usado no cálculo <small>Analysis for</small></h2>
+    <div class="campos"><label class="largo">Calcular com<select id="f_analise_para"></select></label></div>
+  </div>
+
+  <div class="aba" id="aba-solo" hidden>
+    <h2>Camadas <small>Profile, Soils, Assign</small></h2>
+    <p class="dica">De cima para baixo, a partir do terreno original. A última camada continua para baixo. Os pesos específicos dão a tensão geostática; a resistência vem do CPT.</p>
+    <div class="rolar"><table id="camadas"><thead><tr><th>Nome</th><th>espessura (m)</th><th>γ (kN/m³)</th><th>γ<sub>sat</sub> (kN/m³)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <button id="mais-camada">+ camada</button>
+    <h2>Nível d'água <small>GWT</small></h2>
+    <div class="campos"><label>Profundidade desde o terreno original (m)<input id="f_na" type="text" inputmode="decimal"><span class="dica">Vazio: sem água.</span></label></div>
+  </div>
+
+  <div class="aba" id="aba-fundacao" hidden>
+    <h2>Tipo de fundação <small>Foundation</small></h2>
+    <div id="tipos" class="figuras"></div><p id="tipo-nome" class="escolhida"></p>
+    <h2>Profundidades</h2>
+    <div class="campos">
+      <label>h<sub>z</sub>: base até o terreno original (m)<input id="f_hz" type="text" inputmode="decimal"><span class="dica">Depth from original ground surface.</span></label>
+      <label>d: base até o terreno acabado (m)<input id="f_d" type="text" inputmode="decimal"><span class="dica">Depth of footing bottom. É o d das fórmulas.</span></label>
+      <label>t: altura da sapata (m)<input id="f_t" type="text" inputmode="decimal"><span class="dica">Foundation thickness.</span></label>
+      <label>s<sub>1</sub>: inclinação do terreno acabado (°)<input id="f_s1" type="text" inputmode="decimal"><span class="dica">Incl. of finished grade.</span></label>
+      <label>s<sub>2</sub>: inclinação da base (°)<input id="f_s2" type="text" inputmode="decimal"><span class="dica">Incl. of footing bottom.</span></label>
+      <label>γ<sub>1</sub>: peso específico do reaterro (kN/m³)<input id="f_gama1" type="text" inputmode="decimal"><span class="dica">Unit weight of overburden.</span></label>
+    </div>
+    <h2>Dimensões <small>Geometry</small></h2>
+    <div class="campos" id="campos-geo"></div>
+    <h2>Material <small>Material</small></h2>
+    <div class="campos">
+      <label>γ do concreto (kN/m³)<input id="f_gama" type="text" inputmode="decimal"><span class="dica">Concreto armado: 25 na NBR 6118.</span></label>
+      <label>f<sub>ck</sub> (MPa)<input id="f_fck" type="text" inputmode="decimal"></label>
+      <label>f<sub>yk</sub> (MPa)<input id="f_fyk" type="text" inputmode="decimal"><span class="dica">CA-50: 500.</span></label>
+    </div>
+  </div>
+
+  <div class="aba" id="aba-cargas" hidden>
+    <h2>Cargas <small>Load - LC</small></h2>
+    <p class="dica">Atuam no topo da sapata, no eixo do pilar. O programa soma o peso da sapata e do reaterro. <b>Projeto</b> (Design) entra na capacidade de carga e na armadura; <b>serviço</b> (Service) entra no recalque. Na sapata corrida, os valores são por metro.</p>
+    <div class="rolar"><table id="cargas"><thead><tr><th>Nome</th><th>tipo</th><th>N (kN)</th><th>M<sub>x</sub> (kN·m)</th><th>M<sub>y</sub> (kN·m)</th><th>H<sub>x</sub> (kN)</th><th>H<sub>y</sub> (kN)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <button id="mais-carga">+ carga</button>
+    <p class="dica">M<sub>x</sub> gira em torno do eixo x e M<sub>y</sub> em torno do eixo y, com os sinais do GEO5: M<sub>x</sub> positivo carrega o lado +y e M<sub>y</sub> positivo carrega o lado −x.</p>
+  </div>
+
+  <div class="aba" id="aba-criterios" hidden>
+    <h2>Capacidade de carga <small>Analysis</small></h2>
+    <div class="campos">
+      <label>SF<sub>v</sub> vertical<input id="f_SFv" type="text" inputmode="decimal"><span class="dica">Vertical bearing capacity safety factor. A ajuda do GEO5 recomenda 3 para métodos com CPT.</span></label>
+      <label>SF<sub>h</sub> horizontal<input id="f_SFh" type="text" inputmode="decimal"><span class="dica">Horizontal bearing capacity safety factor.</span></label>
+      <label>Excentricidade admissível<input id="f_e_adm" type="text" inputmode="decimal"><span class="dica">Allowable eccentricity, e/lado. 0,333 mantém metade da base comprimida; 0,167 mantém a base toda comprimida.</span></label>
+      <label data-se="drenado">ψ: atrito entre a base e o solo (°)<input id="f_psi" type="text" inputmode="decimal"><span class="dica">Concretada no local: ψ = φ. Pré-moldada: ψ = 2/3·φ.</span></label>
+      <label data-se="nao_drenado">a: adesão entre a base e o solo (kPa)<input id="f_a" type="text" inputmode="decimal"></label>
+      <label data-se="phi">φ: ângulo de atrito na base (°)<input id="f_phi" type="text" inputmode="decimal"><span class="dica">Usado por Schmertmann e na base inclinada.</span></label>
+      <label data-se="skempton">N<sub>k</sub>: fator de cone<input id="f_Nk" type="text" inputmode="decimal"><span class="dica">Penetration cone factor, de 10 a 20. S<sub>u</sub> = (q<sub>c</sub> − σ<sub>v0</sub>)/N<sub>k</sub>.</span></label>
+    </div>
+    <div data-se="recalque"><h2>Recalque <small>Settlement</small></h2>
+    <div class="campos">
+      <label>Tensão geostática descontada<select id="f_geostatica"><option value="original">do terreno original (original ground)</option><option value="final">do terreno acabado (finished grade)</option><option value="nao">não descontar (not considered)</option></select></label>
+      <label>t: tempo depois da carga (anos)<input id="f_tempo" type="text" inputmode="decimal"></label>
+      <label>Recalque admissível (mm)<input id="f_s_adm" type="text" inputmode="decimal"><span class="dica">Vazio: o recalque é calculado e não é verificado.</span></label>
+    </div></div>
+  </div>
+
+  <div class="aba" id="aba-armadura" hidden>
+    <h2>Armadura e punção <small>Dimensioning</small></h2>
+    <label class="linha"><input type="checkbox" id="f_dimensionar"> Dimensionar pela NBR 6118:2023</label>
+    <div class="campos" data-se="armadura">
+      <label>γ<sub>f</sub> sobre as cargas de projeto<input id="f_gama_f" type="text" inputmode="decimal"><span class="dica">1,0 se as cargas já estão majoradas; 1,4 se são características. O GEO5 usa as cargas como foram digitadas.</span></label>
+      <label>Cobrimento (mm)<input id="f_cob" type="text" inputmode="decimal"><span class="dica">Reinforcement cover.</span></label>
+      <label>Barras na direção x: diâmetro (mm)<input id="f_fi_x" type="text" inputmode="decimal"></label>
+      <label>Barras na direção x: quantidade<input id="f_n_x" type="text" inputmode="decimal"><span class="dica">Number of bars. Vazio: o programa calcula. Na corrida, por metro.</span></label>
+      <label data-se="ay">Barras na direção y: diâmetro (mm)<input id="f_fi_y" type="text" inputmode="decimal"></label>
+      <label data-se="ay">Barras na direção y: quantidade<input id="f_n_y" type="text" inputmode="decimal"><span class="dica">Vazio: o programa calcula.</span></label>
+    </div>
+  </div>
+
+  <div class="aba" id="aba-calcular" hidden>
+    <h2>Calcular</h2>
+    <div class="rodar">
+      <button id="so-memoria" class="principal">Cálculo manual e memória</button>
+      <p class="dica">Não abre o GEO5.</p>
+      <button id="com-geo5" class="principal">Cálculo manual, GEO5 e memória</button>
+      <p class="dica">Abre o GEO5 no seu computador, preenche tudo, calcula e compara. Não use o teclado nem o mouse enquanto o GEO5 trabalha e deixe a tela desbloqueada.</p>
+    </div>
+    <p id="msg-rodar"></p><div id="arquivos"></div><div id="comparacao"></div><pre id="log" hidden></pre>
+  </div>
+</section>
+
+<section id="painel">
+  <p id="erro" class="erro" hidden></p>
+  <div class="vista"><div class="vista-topo"><b>Vista 3D</b><span class="dica">arraste para girar, roda para aproximar</span></div><canvas id="v3d"></canvas></div>
+  <div class="vista"><div class="vista-topo"><b>Corte e CPT</b><span class="dica">digite as medidas em verde direto no desenho</span></div><div id="corte"></div></div>
+  <div class="vista"><div class="vista-topo"><b>Planta</b><span class="dica">hachura: área efetiva da carga crítica</span></div><div id="planta"></div></div>
+  <div class="vista"><div class="vista-topo"><b>Resultado do cálculo manual</b><span id="veredito"></span></div><div id="resultado"></div></div>
+</section>
+</main>
+<script src="cotas.js"></script><script src="vista3d.js"></script><script src="desenho.js"></script><script src="app.js"></script>
+</body>
+</html>
