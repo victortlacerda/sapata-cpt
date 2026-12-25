@@ -17,7 +17,7 @@ def _num(s):
 
 def material(t, c):
     m = c["material"]
-    t.quadro("%i", K, "Material")
+    t.quadro("%i", K - t.desvio, "Material")
     t.digitar(t.campos()[0], m["gama"])
     # Concrete, Longitudinal steel e Transverse steel, da esquerda para a direita
     for i, nome, v in ((0, f"C{m['fck']:g}", m["fck"]), (1, f"CA-{m['fyk'] / 10:g}", m["fyk"])):
@@ -33,7 +33,7 @@ def _definir(t, i, nome, v):
     """Abre, confere o valor gravado e só redigita se faltar."""
     lido = None
     for tentativa in range(5):
-        t.quadro("%i", K, "Material")
+        t.quadro("%i", K - t.desvio, "Material")
         bs = [b for b in t.ctrl("TEnvButton") if b.window_text().replace("&", "").strip() == "User def."]
         if len(bs) <= i:
             time.sleep(1)

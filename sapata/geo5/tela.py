@@ -25,8 +25,19 @@ def mostrado(campo):
 class Tela:
     def __init__(self, g, pasta=None):
         self.g, self.raiz, self.pasta = g, None, pasta
+        self.desvio = 0                     # quadros que o GEO5 escondeu no menu Input antes de Foundation
 
     # ---------------------------------------------------------------- quadros
+    def medir_menu(self, k, nome, deslocado, desvio):
+        """Se o item k abre o quadro `deslocado` em vez de `nome`, o menu está `desvio` posições mais curto."""
+        self.desvio = 0
+        try:
+            self.quadro("%i", k, nome, *deslocado)
+        except G.ErroGeo5:
+            pass
+        if self.aberto()[0] in deslocado:
+            self.desvio = desvio
+
     def aberto(self):
         for _ in range(5):
             try:
@@ -38,8 +49,8 @@ class Tela:
         return "", None
 
     def quadro(self, menu, k, *nomes):
-        """Abre o item k do menu e confere o nome do quadro; se o menu tiver mudado de ordem, procura em volta."""
-        for i in (k, k, k - 1, k + 1, k - 2, k + 2, k - 3, k + 3, k - 4):
+        """Abre o item k do menu e confere o nome do quadro. Só procura para trás: depois dos quadros vêm os comandos de fase."""
+        for i in (k, k, k - 1, k - 2):
             if i < 1:
                 continue
             if not self.g._menu([menu], self.g._popup_aberto):
@@ -150,7 +161,7 @@ class Tela:
         while time.time() - t0 < espera:
             try:
                 ws = self.g.app.windows()
-            except InvalidWindowHandle:                 # uma janela fechou durante a busca
+            except InvalidWindowHandle:
                 time.sleep(0.2)
                 continue
             for w in ws:

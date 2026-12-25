@@ -16,6 +16,8 @@ import time
 import warnings
 from pathlib import Path
 
+from pywinauto.controls.hwndwrapper import InvalidWindowHandle
+
 warnings.filterwarnings("ignore", message="32-bit application")
 
 PASTA_PADRAO = r"C:\Users\User\Desktop\GEO5 2024 EN"
@@ -59,6 +61,17 @@ class Geo5:
     def abrir(self, timeout=120):
         self.proc = subprocess.Popen([str(self.exe)], cwd=str(self.exe.parent))
         self.app = _app().connect(process=self.proc.pid, timeout=timeout)
+        listar = self.app.windows
+
+        def janelas(*a, **k):
+            for tentativa in range(8):
+                try:
+                    return listar(*a, **k)
+                except InvalidWindowHandle:             # uma janela fechou durante a listagem
+                    if tentativa == 7:
+                        raise
+                    time.sleep(0.25)
+        self.app.windows = janelas
         t0 = time.time()
         while time.time() - t0 < timeout:
             self._fechar_avisos(msgbox=False)      # 'Restoring files' aparece antes da janela principal ter título

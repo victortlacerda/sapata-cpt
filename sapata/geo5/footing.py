@@ -35,7 +35,7 @@ def _limpo(b):
 
 
 def abrir(t, nome):
-    t.quadro("%i", INPUT[nome], *((nome, "GWT") if nome.startswith("GWT") else (nome,)))
+    t.quadro("%i", INPUT[nome] - (t.desvio if INPUT[nome] > 3 else 0), *((nome, "GWT") if nome.startswith("GWT") else (nome,)))
 
 
 def ajustes(t, c):
@@ -257,6 +257,7 @@ def rodar(c, r, destino, pasta_exe=None, log=print):
                 raise
         try:
             foto("cpt")
+            t.medir_menu(INPUT["Foundation"], "Foundation", ("GWT", "GWT + NSF"), 4)        # em Meyerhof sem recalque não há Profile, Soils e Assign
             fundacao(t, c)
             foto("fundacao")
             geometria(t, c)
@@ -352,8 +353,18 @@ def conferir_entrada(c, txt):
         bate(n, n, f[n])
     if f"Foundation type: {TIPOS[f['tipo']][0]}" not in ent:
         ruim.append("tipo de fundação")
-    for n in ("x", "y", "cx", "cy"):
-        if n in g:
+    if f["tipo"] == "corrida":
+        for rot, n in (("Strip footing width", "x"), ("Column width in the direction of x", "cx"), ("Overall strip footing length", "L")):
+            x = _r(rot, ent)
+            if x is None or abs(x - round(g[n], 2)) > 0.006:
+                ruim.append(f"{n} = {x}")
+    elif f["tipo"] == "circular":
+        for rot, n in (("Spread footing diameter", "D"), ("Column diameter", "dc")):
+            x = _r(rot, ent)
+            if x is None or abs(x - round(g[n], 2)) > 0.006:
+                ruim.append(f"{n} = {x}")
+    else:
+        for n in ("x", "y", "cx", "cy"):
             bate(n, n, g[n])
     m = re.search(r"Unit weight of soil above foundation = ([\d,]+)", ent)
     if not m or abs(_f(m.group(1)) - f["gama1"]) > 0.006:
@@ -367,7 +378,7 @@ def conferir_entrada(c, txt):
     if [[round(_f(x), 2) for x in ln] for ln in ls] != [[round(q[n], 2) for n in es] for q in c["cargas"]]:
         ruim.append(f"cargas {ls}")
     nomes = [n for n in (x["nome"] for x in c["camadas"]) if n not in ent]
-    if nomes:
+    if nomes and "Soil parameters" in ent:                # em Meyerhof sem recalque o GEO5 não usa os solos
         ruim.append("solos " + ", ".join(nomes))
     m = re.search(r"Type of analysis : (\w+)", ent)
     if not m or m.group(1).lower() != c["metodo"]:
