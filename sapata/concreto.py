@@ -171,9 +171,10 @@ def puncao(c, s, sol, dx, dy, a):
         # momento no pilar, no topo da sapata
         q = next(x for x in c["cargas"] if x["nome"] == r["carga"])
         Mx, My = a["gama_f"] * abs(q["Mx"]), a["gama_f"] * abs(q["My"])
-        t2 = N / (2 * (cx + cy) * d)
+        k0 = contorno(cx, cy, px, py, s["lx"], s["ly"], 0.0)
+        t2 = N / (k0["u"] * d) + _k(cx / cy) * My / (k0["Wx"] * d) + _k(cy / cx) * Mx / (k0["Wy"] * d)
         if face is None or t2 > face["tau"]:
-            face = {"tau": t2, "rd": rd2, "u": 2 * (cx + cy), "carga": r["carga"], "F": N}
+            face = {"tau": t2, "rd": rd2, "u": 2 * (cx + cy), "carga": r["carga"], "F": N, "Mx": Mx, "My": My}
         for i in range(2, 9):
             dist = 0.25 * i * d
             k = contorno(cx, cy, px, py, s["lx"], s["ly"], dist)

@@ -125,8 +125,8 @@ def _armadura(d, c, r, figs):
     if p:
         d.h(2, "Punção")
         fa = p["face"]
-        d.p(f"Altura útil média d = {br(p['d'], 3)} m e taxa ρ = {br(p['rho'] * 100, 3)} %. No contorno do pilar, com toda a carga:")
-        d.eq(rf"\tau_{{Sd}}=\frac{{F_{{Sd}}}}{{u_0\,d}}=\frac{{{tx(fa['F'])}}}{{{tx(fa['u'])}\cdot{tx(p['d'], 3)}}}={tx(fa['tau'], 0)}\ kPa\leq\tau_{{Rd2}}=0{{,}}27\,\alpha_v\,f_{{cd}}={tx(fa['rd'], 0)}\ kPa")
+        d.p(f"Altura útil média d = {br(p['d'], 3)} m e taxa ρ = {br(p['rho'] * 100, 3)} %. No contorno do pilar, com toda a carga e os momentos My = {br(fa['My'])} kN·m e Mx = {br(fa['Mx'])} kN·m:")
+        d.eq(rf"\tau_{{Sd}}=\frac{{F_{{Sd}}}}{{u_0\,d}}+\sum\frac{{K\,M_{{Sd}}}}{{W_p\,d}}=\frac{{{tx(fa['F'])}}}{{{tx(fa['u'])}\cdot{tx(p['d'], 3)}}}+{tx(fa['tau'] - fa['F'] / fa['u'] / p['d'], 0)}={tx(fa['tau'], 0)}\ kPa\leq\tau_{{Rd2}}=0{{,}}27\,\alpha_v\,f_{{cd}}={tx(fa['rd'], 0)}\ kPa")
         q = p["contorno"]
         if q:
             d.p(f"Os contornos entre 0,5·d e 2·d da face foram verificados, com desconto da reação do solo dentro de cada um. O mais solicitado fica a {br(q['dist'])} m do pilar (u = {br(q['u'])} m, FSd = {br(q['F'])} kN):")
