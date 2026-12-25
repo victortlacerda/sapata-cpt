@@ -148,6 +148,8 @@ def normalizar(e):
             raise ErroCaso(f"{n}: o tipo da carga é projeto (Design) ou serviço (Service)")
         c["cargas"].append({"nome": n, "tipo": tipo, "N": num(x.get("N"), f"{n}, N", 0, True),
                             **{k: num(x.get(k) or 0, f"{n}, {k}") for k in ("Mx", "My", "Hx", "Hy")}})
+    if f["tipo"] == "corrida" and any(x["Mx"] or x["Hy"] for x in c["cargas"]):
+        raise ErroCaso("Na sapata corrida as cargas são por metro e só há N, My e Hx: deixe Mx e Hy em zero")
     if not any(x["tipo"] == "projeto" for x in c["cargas"]):
         raise ErroCaso("Informe pelo menos uma carga de projeto (Design)")
     if c["recalque"] and not any(x["tipo"] == "servico" for x in c["cargas"]):

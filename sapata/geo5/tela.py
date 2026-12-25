@@ -10,6 +10,10 @@ from . import driver as G
 FIXOS = {"Frames", "Outputs", "Stage", "Edit", "File"}
 
 
+class Preso(G.ErroGeo5):
+    """O GEO5 não saiu da janela de progresso."""
+
+
 def mostrado(campo):
     """Valor que a caixa mostra: o texto fica na moldura (TEnvTextInput) em volta do controle."""
     try:
@@ -51,6 +55,16 @@ class Tela:
                     time.sleep(0.4)
                     return
         raise G.ErroGeo5(f"O quadro {nomes[0]} não abriu (aberto: {self.aberto()[0]})")
+
+    def esperar_progresso(self, limite=25):
+        """Espera a janela de progresso fechar: mexer na tela com ela aberta trava a importação dos ensaios."""
+        t0 = quieto = time.time()
+        while time.time() - quieto < 1.2:
+            if self.g._visivel("TEnvProgressDlg") is not None:
+                quieto = time.time()
+            if time.time() - t0 > limite:
+                raise Preso("O GEO5 travou ao importar o ensaio (Adding or updating tests)")
+            time.sleep(0.2)
 
     # ---------------------------------------------------------------- controles
     def ctrl(self, classe, raiz=None):
@@ -113,7 +127,7 @@ class Tela:
     def texto(self, campo, s):
         campo.click()
         time.sleep(0.15)
-        campo.type_keys("{HOME}+{END}{DEL}" + G._escapar(s) + "{TAB}", set_foreground=True, with_spaces=True)
+        campo.type_keys("{HOME}+{END}{DEL}" + G._escapar(s).replace(" ", "{SPACE}") + "{TAB}", set_foreground=True, with_spaces=True)
         time.sleep(0.3)
 
     def digitar(self, campo, v, casas=2):

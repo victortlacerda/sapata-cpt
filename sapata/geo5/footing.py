@@ -7,15 +7,22 @@
 5. File > Print document em texto; o programa confere que o relatório tem os dados do caso."""
 from __future__ import annotations
 
+import os
 import re
 import time
 from pathlib import Path
+
+import win32api
+import win32con
+import win32gui
+import win32process
+from pywinauto.keyboard import send_keys
 
 from ..caso import TIPOS
 from . import driver as G
 from . import gef, trava
 from .perfil_xml import gerar_xml
-from .tela import Tela, mostrado
+from .tela import Preso, Tela, mostrado
 
 INPUT = {"Settings": 2, "CPT": 3, "Foundation": 8, "Load - LC": 9, "Geometry": 10, "Material": 11, "GWT + NSF": 12}
 METODO = {"meyerhof": 0, "schmertmann": 1, "skempton": 2}
@@ -39,27 +46,36 @@ def ajustes(t, c):
     t.marcar("Calculate settlement", c["recalque"])
 
 
-class Preso(G.ErroGeo5):
-    """O GEO5 não saiu da janela de progresso."""
-
-
-def _esperar_importacao(g, limite=60):
-    """Espera a janela de progresso fechar só com consultas que não mandam mensagens ao GEO5; às vezes ele trava nela."""
-    import win32gui
-    time.sleep(1.5)
-    h, t0 = g.main.handle, time.time()
-    while not win32gui.IsWindowEnabled(h):
-        if time.time() - t0 > limite:
-            raise Preso("O GEO5 travou ao importar o ensaio (Adding or updating tests)")
-        time.sleep(0.5)
-    time.sleep(0.8)
+def _um_nucleo(janela, sim):
+    """Prende o GEO5 a um núcleo do processador, ou solta."""
+    h = win32api.OpenProcess(0x0600, False, win32process.GetWindowThreadProcessId(janela)[1])      # consultar e alterar informações
+    try:
+        win32process.SetProcessAffinityMask(h, 1 << 2 if sim and (os.cpu_count() or 1) > 2 else win32process.GetProcessAffinityMask(h)[1])
+    finally:
+        h.Close()
 
 
 def ensaios(t, c, destino):
+    """Importa os ensaios. A janela "Adding or updating tests" às vezes não fecha, porque o cálculo em paralelo do GEO5 acaba antes
+    de ela estar pronta. Com o GEO5 em um só núcleo isso é raro; se ocorrer, a janela é fechada e a importação, repetida."""
+    for tentativa in range(3):
+        _um_nucleo(t.g.main.handle, True)
+        try:
+            return _importar(t, c, destino)
+        except Preso:
+            w = t.g._visivel("TEnvProgressDlg")
+            if w is None or tentativa == 2:
+                raise
+            win32gui.PostMessage(w.handle, win32con.WM_SYSCOMMAND, win32con.SC_CLOSE, 0)         # descarta só esta importação
+            time.sleep(3)
+        finally:
+            _um_nucleo(t.g.main.handle, False)
+
+
+def _importar(t, c, destino):
+    abrir(t, "CPT")
+    t.botao("Import").click()
     for i, k in enumerate(c["cpts"], 1):
-        # um ensaio por importação: com dois na mesma janela o GEO5 fica preso em "Adding or updating tests"
-        abrir(t, "CPT")
-        t.botao("Import").click()
         arq = gef.gerar(k, destino / f"cpt_{i:02d}.gef")
         w = t.janela(10, "Import (CPT)")
         if w is None:
@@ -71,9 +87,13 @@ def ensaios(t, c, destino):
             raise G.ErroGeo5(f"O GEO5 não importou o ensaio {k['nome']}")
         t.botao("OK", inf).click()
         time.sleep(1)
-        t.botao("OK", t.janela(10, "Import (CPT)")).click()
-        _esperar_importacao(t.g)
-        t.erro()
+    ok = t.botao("OK", t.janela(10, "Import (CPT)"))
+    ok.set_focus()
+    time.sleep(0.6)
+    send_keys("{ENTER}")              # tecla solta: ligado à fila de mensagens do GEO5 (clique ou type_keys), ele trava na janela de progresso
+    time.sleep(1.5)
+    t.esperar_progresso()
+    t.erro()
 
 
 def fundacao(t, c):
@@ -128,6 +148,11 @@ def agua(t, c):
         t.digitar(t.campos()[0], c["na"])
 
 
+def _esforcos(c):
+    """Na sapata corrida a janela New load só tem N, My e Hx."""
+    return ("N", "My", "Hx") if c["fundacao"]["tipo"] == "corrida" else ("N", "Mx", "My", "Hx", "Hy")
+
+
 def cargas(t, c):
     abrir(t, "Load - LC")
     t.botao("Add").click()
@@ -137,7 +162,7 @@ def cargas(t, c):
             raise G.ErroGeo5("A janela New load não abriu")
         cs = t.campos(w)
         t.texto(cs[0], q["nome"])
-        for x, n in zip(cs[1:], ("N", "Mx", "My", "Hx", "Hy")):
+        for x, n in zip(cs[1:], _esforcos(c)):
             t.digitar(x, q[n])
         t.botao("Add", w).click()
         time.sleep(0.8)
@@ -337,8 +362,9 @@ def conferir_entrada(c, txt):
     if not m or abs(_f(m.group(1)) - c["material"]["gama"]) > 0.006:
         ruim.append("γ do concreto")
     m = re.search(r"\nLoad\s*\n.*?\n((?:\d+\t[^\n]*\n)+)", ent, re.S)
-    ls = [ln.split("\t")[-5:] for ln in m.group(1).splitlines()] if m else []
-    if [[round(_f(x), 2) for x in ln] for ln in ls] != [[round(q[n], 2) for n in ("N", "Mx", "My", "Hx", "Hy")] for q in c["cargas"]]:
+    es = _esforcos(c)
+    ls = [ln.split("\t")[-len(es):] for ln in m.group(1).splitlines()] if m else []
+    if [[round(_f(x), 2) for x in ln] for ln in ls] != [[round(q[n], 2) for n in es] for q in c["cargas"]]:
         ruim.append(f"cargas {ls}")
     nomes = [n for n in (x["nome"] for x in c["camadas"]) if n not in ent]
     if nomes:

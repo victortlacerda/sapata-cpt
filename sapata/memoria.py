@@ -86,7 +86,7 @@ def _recalque(d, c, r, figs):
     d.p(f"O fator de influência tem dois diagramas: o da sapata quadrada, com pico em bef/2 = {br(q['b'] / 2)} m, e o da sapata corrida, com pico em bef = {br(q['b'])} m abaixo da base. Os picos são:")
     d.eq(rf"I_{{zp1}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{\sigma_{{ol}}}}{{\sigma_{{zp1}}}}}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{{tx(q['sol'])}}}{{{tx(q['szp1'])}}}}}={tx(q['Izp1'], 3)}\qquad I_{{zp2}}=0{{,}}5+0{{,}}1\sqrt{{\frac{{{tx(q['sol'])}}}{{{tx(q['szp2'])}}}}}={tx(q['Izp2'], 3)}")
     d.p("O diagrama da quadrada parte de 0,1 e termina em 2·bef; o da corrida parte de 0,2 e termina em 4·bef. "
-        + ("Na sapata corrida vale o segundo" if math.isinf(q["l"]) else f"Para lef/bef = {br(q['lb'])}, Iz é interpolado entre os dois em cada profundidade") + f", e o fator de forma é χ = {br(q['chi'], 3)}. A soma vai até {br(q['zf'])} m abaixo da base.")
+        + (f"Com lef/bef = {br(q['l'] / q['b'], 1)}, de 10 para cima, vale o segundo" if q["lb"] >= 10 else f"Para lef/bef = {br(q['lb'])}, Iz é interpolado entre os dois em cada profundidade") + f", e o fator de forma é χ = {br(q['chi'], 3)}. A soma vai até {br(q['zf'])} m abaixo da base.")
     d.img(figs.get("recalque"), "Fator de influência e recalque acumulado com a profundidade")
     ft = q["fatias"]
     n = 12
