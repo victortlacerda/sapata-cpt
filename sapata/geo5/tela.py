@@ -85,7 +85,12 @@ class Tela:
 
     def marcar(self, texto, ligado, raiz=None):
         """Caixa de marcar pelo texto: o estado sai da imagem (o controle do GEO5 não informa)."""
-        c = next((x for x in self.ctrl("TEnvCheckBox", raiz) if x.window_text().strip() == texto), None)
+        c = None
+        for _ in range(12):
+            c = next((x for x in self.ctrl("TEnvCheckBox", raiz) if x.window_text().strip() == texto), None)
+            if c is not None:
+                break
+            time.sleep(0.4)
         if c is None:
             raise G.ErroGeo5(f"Não achei a opção {texto}")
         for _ in range(3):

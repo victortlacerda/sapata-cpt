@@ -14,6 +14,7 @@ def _geo5(c):
     """O caso como o GEO5 o vê: ele não separa projeto de serviço, então toda carga entra em todas as verificações."""
     k = copy.deepcopy(c)
     k["armadura"] = None
+    k["modo_geo5"] = True
     for q in k["cargas"]:
         q["tipo"] = "todas"
     return calculo.calcular(k)
@@ -122,8 +123,12 @@ def comparar(c, r, geo):
     nota = f"Tolerância de {TOL:.0f} % ou do arredondamento do relatório do GEO5. O GEO5 não separa cargas de projeto e de serviço: nesta comparação todas as cargas entram em todas as verificações."
     if r["armadura"]:
         nota += " Na punção a tolerância é de 2 % na face do pilar e de 5 % em τRd1, que o relatório do GEO5 mostra até 3,5 % menor que a expressão da norma. No momento, o GEO5 soma o peso do reaterro à reação do solo sem descontá-lo; a memória desconta. Ele também põe sempre a maior tensão na ponta do balanço."
-    if c["metodo"] == "schmertmann" and abs(c["fundacao"]["hz"] - c["fundacao"]["d"]) > 1e-9:
-        nota += " O GEO5 usa hz na sobrecarga γ·hz; a memória usa d, a favor da segurança."
+    if abs(c["fundacao"]["hz"] - c["fundacao"]["d"]) > 1e-9:
+        nota += " O GEO5 conta a sobrecarga na base a partir do terreno original (hz); a memória conta a partir do terreno acabado (d), a favor da segurança."
+    if c["fundacao"]["tipo"] == "circular":
+        nota += " Na sapata circular, o GEO5 usa o quadrado de mesma área e tira 2·e de um lado; a memória usa a área efetiva exata do círculo, um pouco menor."
+    if c["na"] is not None and c["na"] < c["fundacao"]["hz"]:
+        nota += " O GEO5 não desconta o empuxo da água do peso da sapata e do reaterro; a memória desconta."
     if c["metodo"] == "schmertmann" and v:
         nota += " No termo γ de Schmertmann, o GEO5 usa (1 − H/V)^(m−1); esta memória usa (1 − H/V)^(m+1), de Vesić, que dá um valor menor e a favor da segurança."
     return {"linhas": linhas, "fora": fora, "confere": not fora, "nota": nota}

@@ -76,6 +76,12 @@ def gama_base(c):
     return x["gamma_sat"] - GAMMA_W if c["na"] is not None and c["na"] <= z else x["gamma"]
 
 
+def sobrecarga(c):
+    """Tensão efetiva na base, contada do terreno acabado (o GEO5 conta do terreno original)."""
+    f = c["fundacao"]
+    return sigma_v(c, f["hz"]) - (0.0 if c.get("modo_geo5") else sigma_v(c, f["hz"] - f["d"]))
+
+
 # ------------------------------------------------------------------ sapata
 def sapata(c):
     f, g, m = c["fundacao"], c["geometria"], c["material"]
@@ -89,7 +95,8 @@ def sapata(c):
         lx, ly = g["x"], g["y"]
         A, Ac = lx * ly, g["cx"] * g["cy"]
     ha = f["d"] - f["t"]
-    prof_na = (c["na"] - (f["hz"] - f["d"])) if c["na"] is not None else math.inf          # abaixo do terreno acabado
+    # modo_geo5 (só na comparação): o GEO5 não desconta o empuxo da água do peso da sapata e do reaterro
+    prof_na = (c["na"] - (f["hz"] - f["d"])) if c["na"] is not None and not c.get("modo_geo5") else math.inf          # abaixo do terreno acabado
     sub_c = min(f["t"], max(0.0, f["d"] - prof_na))
     sub_a = min(ha, max(0.0, ha - prof_na)) if prof_na < ha else 0.0
     G = A * f["t"] * m["gama"] - A * sub_c * GAMMA_W
@@ -103,6 +110,9 @@ def area_efetiva(c, s, ex, ey):
         r, e = s["lx"] / 2, math.hypot(ex, ey)
         if e >= r:
             return None
+        if c.get("modo_geo5"):                       # o GEO5 usa o quadrado de mesma área e tira 2·e de um lado
+            q = math.sqrt(s["A"])
+            return (q - 2 * e, q, (q - 2 * e) * q) if q > 2 * e else None
         if e == 0:
             return math.sqrt(s["A"]), math.sqrt(s["A"]), s["A"]
         A = 2 * (r * r * math.acos(e / r) - e * math.sqrt(r * r - e * e))
@@ -155,7 +165,7 @@ def capacidade(c, r, p):
         qc = media_qc(p, hz, hz + 1.5 * b)
         if qc is None:
             return None
-        hg = math.inf if c["na"] is None else max(0.0, c["na"] - (hz - d))
+        hg = math.inf if c["na"] is None else max(0.0, c["na"] - (0.0 if c.get("modo_geo5") else hz - d))
         cw1 = 1.0 if hg == math.inf else interp(hg, [d, d + 1.5 * b], [0.5, 1.0])
         cw2 = 1.0 if hg == math.inf else interp(hg, [0, d], [0.5, 1.0])
         db = d / b
@@ -166,7 +176,8 @@ def capacidade(c, r, p):
     if q1 is None or q2 is None:
         return None
     qc, gama, HV = math.sqrt(q1 * q2), gama_base(c), r["HV"]
-    k.update(qc1=q1, qc2=q2, qc=qc, gama=gama)
+    q0 = sobrecarga(c)
+    k.update(qc1=q1, qc2=q2, qc=qc, gama=gama, q0=q0)
     bl = 0.0 if r["lef"] == math.inf else b / r["lef"]
     if c["metodo"] == "schmertmann":
         ph = math.radians(c["criterios"]["phi"])
@@ -178,15 +189,15 @@ def capacidade(c, r, p):
         sq, sg = 1 + bl * math.tan(ph), 1 - 0.4 * bl
         dq = 1 + 2 * math.tan(ph) * (1 - math.sin(ph)) ** 2 * d / b
         Kq, Kg = iq * sq * dq * bq * gq, ig * sg * bq * gq
-        k.update(N=N, m=m, ml=ml, mb=mb, iq=iq, ig=ig, sq=sq, sg=sg, dq=dq, Kq=Kq, Kg=Kg, Rd=Kq * gama * d * N + 0.5 * Kg * gama * b * N,
-                 Kg_geo5=Kg * ig5 / ig, Rd_geo5=Kq * gama * hz * N + 0.5 * Kg * ig5 / ig * gama * b * N)
+        k.update(N=N, m=m, ml=ml, mb=mb, iq=iq, ig=ig, sq=sq, sg=sg, dq=dq, Kq=Kq, Kg=Kg, Rd=Kq * q0 * N + 0.5 * Kg * gama * b * N,
+                 Kg_geo5=Kg * ig5 / ig, Rd_geo5=Kq * q0 * N + 0.5 * Kg * ig5 / ig * gama * b * N)
         return k
     nk, db = c["criterios"]["Nk"], d / b
     sv = (sigma_v(c, hz) + sigma_v(c, hz + 1.5 * b)) / 2
     Su = (qc - sv) / nk
     Nc = interp(db, DB_NC, NC_CORR) + (interp(db, DB_NC, NC_QUAD) - interp(db, DB_NC, NC_CORR)) * bl
     Kc = 1 - 1.3 * HV
-    k.update(sv0=sv, Su=Su, Nc=Nc, Kc=Kc, db=db, Rd=Kc * Nc * Su * bq * gq + gama * d)
+    k.update(sv0=sv, Su=Su, Nc=Nc, Kc=Kc, db=db, Rd=Kc * Nc * Su * bq * gq + q0)
     return k
 
 

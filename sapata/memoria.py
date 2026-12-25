@@ -55,7 +55,7 @@ def _capacidade(d, c, r):
         d.eq(rf"R_d={tx(v['qc'], 0)}\cdot\frac{{{tx(b, 3)}}}{{12{{,}}192}}\left({tx(v['Cw1'], 3)}+{tx(v['Cw2'], 3)}\cdot{tx(v['db'], 3)}\right)\cdot{tx(v['Ri'], 3)}{inc}={tx(v['Rd'])}\ kPa")
         return
     d.eq(rf"q_c=\sqrt{{q_{{c1}}\,q_{{c2}}}}=\sqrt{{{tx(v['qc1'] / 1000)}\cdot{tx(v['qc2'] / 1000)}}}={tx(v['qc'] / 1000)}\ MPa")
-    d.p(f"qc1 é a média da base até 0,5·bef ({br(f['hz'])} a {br(f['hz'] + .5 * b)} m) e qc2, de 0,5·bef a 1,5·bef ({br(f['hz'] + .5 * b)} a {br(f['hz'] + 1.5 * b)} m). O peso específico na base é γ = {br(v['gama'])} kN/m³.")
+    d.p(f"qc1 é a média da base até 0,5·bef ({br(f['hz'])} a {br(f['hz'] + .5 * b)} m) e qc2, de 0,5·bef a 1,5·bef ({br(f['hz'] + .5 * b)} a {br(f['hz'] + 1.5 * b)} m). O peso específico na base é γ = {br(v['gama'])} kN/m³ e a tensão efetiva na base, contada do terreno acabado, é q0 = {br(v['q0'])} kPa.")
     if c["metodo"] == "schmertmann":
         d.eq(rf"N_q=N_\gamma=1{{,}}25\,\frac{{q_c}}{{95{{,}}76}}=1{{,}}25\cdot\frac{{{tx(v['qc'], 0)}}}{{95{{,}}76}}={tx(v['N'])}")
         d.p(f"O divisor 95,76 kPa converte qc para tsf, a unidade do método. Fatores com φ = {br(k['phi'], 1)}° e m = {br(v['m'], 3)}:")
@@ -63,13 +63,13 @@ def _capacidade(d, c, r):
               [["Inclinação da carga, i", "(1 − H/V)^m; (1 − H/V)^(m+1)", br(v["iq"], 3), br(v["ig"], 3)], ["Forma, s", "1 + (bef/lef)·tan φ; 1 − 0,4·bef/lef", br(v["sq"], 3), br(v["sg"], 3)],
                ["Profundidade, d", "1 + 2·tan φ·(1 − sen φ)²·d/bef", br(v["dq"], 3), "–"], ["Base inclinada, b", "(1 − η·tan φ)²", br(v["b_incl"], 3), br(v["b_incl"], 3)],
                ["Terreno inclinado, g", "(1 − tan β)²", br(v["g_incl"], 3), br(v["g_incl"], 3)], ["Produto, K", "", br(v["Kq"], 3), br(v["Kg"], 3)]], titulo="Fatores de correção")
-        d.eq(r"R_d=K_q\,\gamma\,d\,N_q+\frac{1}{2}\,K_\gamma\,\gamma\,b_{ef}\,N_\gamma")
-        d.eq(rf"R_d={tx(v['Kq'], 3)}\cdot{tx(v['gama'])}\cdot{tx(dd)}\cdot{tx(v['N'])}+\frac{{1}}{{2}}\cdot{tx(v['Kg'], 3)}\cdot{tx(v['gama'])}\cdot{tx(b, 3)}\cdot{tx(v['N'])}={tx(v['Rd'])}\ kPa")
+        d.eq(r"R_d=K_q\,q_0\,N_q+\frac{1}{2}\,K_\gamma\,\gamma\,b_{ef}\,N_\gamma")
+        d.eq(rf"R_d={tx(v['Kq'], 3)}\cdot{tx(v['q0'])}\cdot{tx(v['N'])}+\frac{{1}}{{2}}\cdot{tx(v['Kg'], 3)}\cdot{tx(v['gama'])}\cdot{tx(b, 3)}\cdot{tx(v['N'])}={tx(v['Rd'])}\ kPa")
         return
     d.eq(rf"S_u=\frac{{q_c-\sigma_{{v0}}}}{{N_k}}=\frac{{{tx(v['qc'], 0)}-{tx(v['sv0'])}}}{{{tx(k['Nk'])}}}={tx(v['Su'])}\ kPa")
     d.p(f"σv0 é a média das tensões verticais efetivas na base e a 1,5·bef abaixo dela. Nc = {br(v['Nc'], 3)}, das curvas de Skempton para d/bef = {br(v['db'])} e bef/lef = {br(bl)}.")
     d.eq(rf"K_c=1-1{{,}}3\,\frac{{H}}{{V}}={tx(v['Kc'], 3)}")
-    d.eq(rf"R_d=K_c\,N_c\,S_u+\gamma\,d={tx(v['Kc'], 3)}\cdot{tx(v['Nc'], 3)}\cdot{tx(v['Su'])}{inc}+{tx(v['gama'])}\cdot{tx(dd)}={tx(v['Rd'])}\ kPa")
+    d.eq(rf"R_d=K_c\,N_c\,S_u+q_0={tx(v['Kc'], 3)}\cdot{tx(v['Nc'], 3)}\cdot{tx(v['Su'])}{inc}+{tx(v['q0'])}={tx(v['Rd'])}\ kPa")
 
 
 def _recalque(d, c, r, figs):

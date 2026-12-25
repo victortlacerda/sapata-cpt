@@ -39,6 +39,22 @@ def ajustes(t, c):
     t.marcar("Calculate settlement", c["recalque"])
 
 
+class Preso(G.ErroGeo5):
+    """O GEO5 não saiu da janela de progresso."""
+
+
+def _esperar_importacao(g, limite=60):
+    """Espera a janela de progresso fechar só com consultas que não mandam mensagens ao GEO5; às vezes ele trava nela."""
+    import win32gui
+    time.sleep(1.5)
+    h, t0 = g.main.handle, time.time()
+    while not win32gui.IsWindowEnabled(h):
+        if time.time() - t0 > limite:
+            raise Preso("O GEO5 travou ao importar o ensaio (Adding or updating tests)")
+        time.sleep(0.5)
+    time.sleep(0.8)
+
+
 def ensaios(t, c, destino):
     for i, k in enumerate(c["cpts"], 1):
         # um ensaio por importação: com dois na mesma janela o GEO5 fica preso em "Adding or updating tests"
@@ -56,7 +72,7 @@ def ensaios(t, c, destino):
         t.botao("OK", inf).click()
         time.sleep(1)
         t.botao("OK", t.janela(10, "Import (CPT)")).click()
-        time.sleep(2)
+        _esperar_importacao(t.g)
         t.erro()
 
 
@@ -187,8 +203,6 @@ def rodar(c, r, destino, pasta_exe=None, log=print):
             sc.copiar_dados()
         finally:
             sc.fechar()
-        g = G.Geo5("spread_footing_cpt", log=log, **pasta)
-
         def foto(nome):
             try:
                 from .foto import foto as tirar
@@ -197,13 +211,26 @@ def rodar(c, r, destino, pasta_exe=None, log=print):
                 fotos[nome] = str(destino / f"geo5_{nome}.png")
             except Exception as e:  # noqa: BLE001
                 log(f"  (print {nome} não saiu: {e})")
+        for tentativa in range(4):
+            g = G.Geo5("spread_footing_cpt", log=log, **pasta)
+            try:
+                g.abrir()
+                g.colar_dados_novo()
+                log("Preenchendo o Spread Footing CPT")
+                t = Tela(g, destino)
+                ajustes(t, c)
+                ensaios(t, c, destino)
+                break
+            except Preso as e:                  # os dados do perfil continuam na área de transferência
+                g.fechar()
+                if tentativa == 3:
+                    raise
+                log(f"  ({e}; abrindo de novo)")
+            except Exception:
+                foto("erro")
+                g.fechar()
+                raise
         try:
-            g.abrir()
-            g.colar_dados_novo()
-            log("Preenchendo o Spread Footing CPT")
-            t = Tela(g, destino)
-            ajustes(t, c)
-            ensaios(t, c, destino)
             foto("cpt")
             fundacao(t, c)
             foto("fundacao")
@@ -295,6 +322,8 @@ def conferir_entrada(c, txt):
         if x is None or abs(x - round(v, casas)) > 0.51 * 10 ** -casas:
             ruim.append(f"{nome} = {x}")
     for n in ("hz", "d", "t", "s1", "s2"):
+        if n == "s1" and not f[n] and _v(n, ent) is None:       # com carga não drenada o relatório não mostra s1
+            continue
         bate(n, n, f[n])
     if f"Foundation type: {TIPOS[f['tipo']][0]}" not in ent:
         ruim.append("tipo de fundação")
