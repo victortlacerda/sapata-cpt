@@ -9,12 +9,12 @@ METODOS = {"meyerhof": "Meyerhof", "schmertmann": "Schmertmann", "skempton": "Sk
 TIPOS = {  # nome no GEO5 (Type of foundation), nome em português, campos de geometria
     "centrica": ("centric spread footing", "Sapata isolada centrada", ("x", "y", "cx", "cy")),
     "excentrica": ("eccentric spread footing", "Sapata isolada excêntrica", ("x", "y", "cx", "cy", "px", "py")),
-    "corrida": ("strip footing", "Sapata corrida", ("x", "cx")),
+    "corrida": ("strip footing", "Sapata corrida", ("x", "cx", "L")),
     "circular": ("circular spread footing", "Sapata circular", ("D", "dc")),
 }
 ROTULOS = {"x": "Comprimento da sapata, x", "y": "Largura da sapata, y", "cx": "Pilar na direção x, cx", "cy": "Pilar na direção y, cy",
            "px": "Afastamento do eixo do pilar em x, px", "py": "Afastamento do eixo do pilar em y, py",
-           "D": "Diâmetro da sapata", "dc": "Diâmetro do pilar"}
+           "L": "Comprimento da sapata corrida (Spread footing length)", "D": "Diâmetro da sapata", "dc": "Diâmetro do pilar"}
 GEOSTATICA = {"original": "do terreno original (original ground)", "final": "do terreno acabado (finished grade)", "nao": "não considerada (not specified)"}
 
 

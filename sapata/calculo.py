@@ -179,7 +179,7 @@ def capacidade(c, r, p):
         dq = 1 + 2 * math.tan(ph) * (1 - math.sin(ph)) ** 2 * d / b
         Kq, Kg = iq * sq * dq * bq * gq, ig * sg * bq * gq
         k.update(N=N, m=m, ml=ml, mb=mb, iq=iq, ig=ig, sq=sq, sg=sg, dq=dq, Kq=Kq, Kg=Kg, Rd=Kq * gama * d * N + 0.5 * Kg * gama * b * N,
-                 Kg_geo5=Kg * ig5 / ig, Rd_geo5=Kq * gama * d * N + 0.5 * Kg * ig5 / ig * gama * b * N)
+                 Kg_geo5=Kg * ig5 / ig, Rd_geo5=Kq * gama * hz * N + 0.5 * Kg * ig5 / ig * gama * b * N)
         return k
     nk, db = c["criterios"]["Nk"], d / b
     sv = (sigma_v(c, hz) + sigma_v(c, hz + 1.5 * b)) / 2

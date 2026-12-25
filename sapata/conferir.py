@@ -30,12 +30,11 @@ def _puncao(c, r):
     for q in c["cargas"]:
         for i in [0] + list(range(2, 9)):
             x = 0.25 * i * d
-            if i and (cx / 2 + x + abs(g.get("px", 0)) > s["lx"] / 2 or cy / 2 + x + abs(g.get("py", 0)) > s["ly"] / 2):
+            k = Q.contorno(cx, cy, g.get("px", 0.0), g.get("py", 0.0), s["lx"], s["ly"], x)
+            if k is None:
                 break
-            u = 2 * (cx + cy) + 2 * math.pi * x
-            F = q["N"] * (1 - (cx * cy + 2 * (cx + cy) * x + math.pi * x * x) / s["A"])
-            w = lambda p, o: p * p / 2 + p * o + 2 * o * x + 4 * x * x + math.pi * x * p  # noqa: E731,B023
-            tau = F / (u * d) + math.hypot(Q._k(cx / cy) * q["My"] / (w(cx, cy) * d), Q._k(cy / cx) * q["Mx"] / (w(cy, cx) * d))
+            u, F = k["u"], q["N"] * (1 - k["A"] / s["A"])
+            tau = F / (u * d) + math.hypot(Q._k(cx / cy) * (abs(q["My"]) + F * abs(k["ex"])) / (k["Wx"] * d), Q._k(cy / cx) * (abs(q["Mx"]) + F * abs(k["ey"])) / (k["Wy"] * d))
             rd = 0.27 * (1 - m["fck"] / 250) * m["fck"] / 1.4 * 1000 if not i else 0.13 * (1 + math.sqrt(0.2 / d)) * (100 * rho * m["fck"]) ** (1 / 3) * 2 * d / x * 1000
             v = {"F": F, "u": u, "dist": x, "tau": tau / 1000, "rd": rd / 1000}
             if not i:
@@ -46,16 +45,31 @@ def _puncao(c, r):
     return pior
 
 
+def _momento(c, g, eixo):
+    """MSd na face do pilar como o GEO5 calcula: o peso do reaterro entra na reação do solo e não é descontado por cima."""
+    s, q, pior = g["sapata"], c["geometria"], 0.0
+    L, larg = (s["lx"], s["ly"]) if eixo == "x" else (s["ly"], s["lx"])
+    for r, carga in zip(g["solicitacoes"], c["cargas"]):
+        if "bef" in r:
+            p = Q.pressao(carga["N"] + s["Z"], r["e" + eixo], L, larg)
+            for lado in (1, -1):
+                face, borda = q.get("p" + eixo, 0.0) + lado * q["c" + eixo] / 2, lado * L / 2
+                if (borda - face) * lado > 1e-9:
+                    v = sorted((p(face), p(borda)))              # o GEO5 põe a maior tensão na ponta do balanço
+                    pior = max(pior, (2 * v[1] + v[0]) * (borda - face) ** 2 / 6 * larg)
+    return pior
+
+
 def comparar(c, r, geo):
     linhas, fora = [], []
 
-    def par(nome, a, b, casas=2, abs_=None):
+    def par(nome, a, b, casas=2, abs_=None, tol=TOL):
         """abs_: o relatório do GEO5 arredonda na última casa que mostra."""
         if a is None or b is None:
             return
         abs_ = 1.01 * 10 ** -casas if abs_ is None else abs_
         dif = 0.0 if abs(a - b) < 1e-12 else 100 * (a - b) / b if b else 0.0
-        ok = abs(a - b) <= abs_ or abs(dif) <= TOL
+        ok = abs(a - b) <= abs_ or abs(dif) <= tol
         linhas.append({"nome": nome, "app": a, "geo5": b, "dif": dif, "casas": casas, "ok": ok})
         if not ok:
             fora.append(nome)
@@ -90,16 +104,26 @@ def comparar(c, r, geo):
             par("FS horizontal", h["FS"], geo["FS_h"])
     if q and geo["s"] is not None:
         par("Recalque com a maior carga (mm)", q["s"] * 1000, geo["s"], abs_=0.1)
+    for e in ("x", "y"):
+        fl, own = (geo.get("armadura") or {}).get(e), (r["armadura"] or {}).get(e)
+        if fl and own and fl.get("Mrd"):
+            par(f"Momento na face do pilar, direção {e}, MSd (kN·m), com o reaterro na reação", _momento(c, g, e), fl["Md"])
+            As, d = own["As_efe"], c["fundacao"]["t"] - c["armadura"]["cob"] / 1000 - own["fi"] / 2000
+            par(f"Momento resistente, direção {e}, MRd (kN·m)", Q.resistente(As, own["larg"], d, c["material"]["fck"], c["material"]["fyk"]), fl["Mrd"])
     p = (geo.get("armadura") or {}).get("puncao")
     if p and r["armadura"] and r["armadura"]["puncao"]:
         a, b = _puncao(c, r)
-        par("Punção na face do pilar, τSd (MPa)", a["tau"], p["tau0"], abs_=0.02)
+        par("Punção na face do pilar, τSd (MPa)", a["tau"], p["tau0"], tol=2.0)
         par("Punção na face do pilar, τRd2 (MPa)", a["rd"], p["rd2"])
         if b and p["u"]:
             par("Punção no contorno, FSd (kN)", b["F"], p["F"])
             par("Punção no contorno, τSd (MPa)", b["tau"], p["tau"], abs_=0.02)
-            par("Punção no contorno, τRd1 (MPa)", b["rd"], p["rd1"])
+            par("Punção no contorno, τRd1 (MPa)", b["rd"], p["rd1"], tol=5.0)
     nota = f"Tolerância de {TOL:.0f} % ou do arredondamento do relatório do GEO5. O GEO5 não separa cargas de projeto e de serviço: nesta comparação todas as cargas entram em todas as verificações."
+    if r["armadura"]:
+        nota += " Na punção a tolerância é de 2 % na face do pilar e de 5 % em τRd1, que o relatório do GEO5 mostra até 3,5 % menor que a expressão da norma. No momento, o GEO5 soma o peso do reaterro à reação do solo sem descontá-lo; a memória desconta. Ele também põe sempre a maior tensão na ponta do balanço."
+    if c["metodo"] == "schmertmann" and abs(c["fundacao"]["hz"] - c["fundacao"]["d"]) > 1e-9:
+        nota += " O GEO5 usa hz na sobrecarga γ·hz; a memória usa d, a favor da segurança."
     if c["metodo"] == "schmertmann" and v:
         nota += " No termo γ de Schmertmann, o GEO5 usa (1 − H/V)^(m−1); esta memória usa (1 − H/V)^(m+1), de Vesić, que dá um valor menor e a favor da segurança."
     return {"linhas": linhas, "fora": fora, "confere": not fora, "nota": nota}

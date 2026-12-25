@@ -20,7 +20,7 @@ from .tela import Tela, mostrado
 INPUT = {"Settings": 2, "CPT": 3, "Foundation": 8, "Load - LC": 9, "Geometry": 10, "Material": 11, "GWT + NSF": 12}
 METODO = {"meyerhof": 0, "schmertmann": 1, "skempton": 2}
 GEOST = {"original": 0, "final": 1, "nao": 2}
-TIPO = {"centrica": 0, "excentrica": 1, "corrida": 2, "circular": 3}       # posição na lista Type of foundation
+TIPO = {"centrica": 0, "excentrica": 1, "corrida": 2, "circular": 5}       # posição na lista Type of foundation
 
 
 def _limpo(b):
@@ -40,9 +40,10 @@ def ajustes(t, c):
 
 
 def ensaios(t, c, destino):
-    abrir(t, "CPT")
-    t.botao("Import").click()
     for i, k in enumerate(c["cpts"], 1):
+        # um ensaio por importação: com dois na mesma janela o GEO5 fica preso em "Adding or updating tests"
+        abrir(t, "CPT")
+        t.botao("Import").click()
         arq = gef.gerar(k, destino / f"cpt_{i:02d}.gef")
         w = t.janela(10, "Import (CPT)")
         if w is None:
@@ -54,9 +55,9 @@ def ensaios(t, c, destino):
             raise G.ErroGeo5(f"O GEO5 não importou o ensaio {k['nome']}")
         t.botao("OK", inf).click()
         time.sleep(1)
-    t.botao("OK", t.janela(10, "Import (CPT)")).click()
-    time.sleep(1.5)
-    t.erro()
+        t.botao("OK", t.janela(10, "Import (CPT)")).click()
+        time.sleep(2)
+        t.erro()
 
 
 def fundacao(t, c):
@@ -78,9 +79,30 @@ def fundacao(t, c):
 def geometria(t, c):
     g, nomes = c["geometria"], TIPOS[c["fundacao"]["tipo"]][2]
     abrir(t, "Geometry")
-    cs = t.colunas()[0]
-    for nome, campo in zip(nomes, cs):
-        t.digitar(campo, g[nome], 3 if nome in ("x", "y", "D") else 2)
+    tipo = c["fundacao"]["tipo"]
+    if tipo == "circular":
+        t.lista(next(d for d in t.ctrl("TEnvDropDown") if d.rectangle().left > t.ctrl("TEnvDropDown")[0].rectangle().right), 1)        # Column shape: circle
+        time.sleep(0.5)
+        col = t.colunas()
+        t.digitar(col[-1][0], g["D"], 3)
+        t.digitar(col[0][0], g["dc"])
+        return
+    col = t.colunas()
+    if tipo == "centrica":
+        for nome, campo in zip(nomes, col[0]):
+            t.digitar(campo, g[nome], 3 if nome in ("x", "y") else 2)
+        return
+    # excêntrica e corrida: o GEO5 recebe o pilar e as abas (a de um lado, b do outro) e soma x e y
+    t.digitar(col[0][2], g["cx"])
+    if tipo == "corrida":
+        aba = (g["x"] - g["cx"]) / 2
+        for campo, v, casas in zip(col[1], (aba, aba, g["L"]), (3, 3, 2)):
+            t.digitar(campo, v, casas)
+        return
+    t.digitar(col[0][3], g["cy"])
+    px, py = g["px"], g["py"]
+    for campo, v in zip(col[1], ((g["x"] - g["cx"]) / 2 + px, (g["y"] - g["cy"]) / 2 + py, (g["x"] - g["cx"]) / 2 - px, (g["y"] - g["cy"]) / 2 - py)):
+        t.digitar(campo, v, 3)
 
 
 def agua(t, c):
@@ -243,13 +265,18 @@ def ler_relatorio(txt):
     return out
 
 
+def _md(b):
+    m = re.search(r"Ultimate moment[^\n]*?([\d.,]+)\s*kNm\s*=\s*MSd", b)
+    return _f(m.group(1)) if m else None
+
+
 def _armadura(di):
     p = di.find("Spread footing for punching")
     fl, pu = di[:p], di[p:]
     out = {}
     partes = re.split(r"Verification of longitudinal reinforcement of foundation in the direction of ([xy])", fl)
     for e, b in zip(partes[1::2], partes[2::2]):
-        out[e] = {"rho": _r("Reinforcement ratio", b), "x": _r("Position of neutral axis", b), "Mrd": _r("Ultimate moment", b), "Md": _r("Bending moment", b) or _r("Moment", b)}
+        out[e] = {"rho": _r("Reinforcement ratio", b), "x": _r("Position of neutral axis", b), "Mrd": _r("Ultimate moment", b), "Md": _md(b)}
     k = pu.find("Critical section")
     if p >= 0 and k > 0:
         a, b = pu[:k], pu[k:]

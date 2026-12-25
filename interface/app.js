@@ -2,8 +2,8 @@
 const $ = (id) => document.getElementById(id), br = Desenho.br, esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const TIPOS = {
   centrica: ["Sapata isolada centrada (centric spread footing)", ["x", "y", "cx", "cy"]], excentrica: ["Sapata isolada excêntrica (eccentric spread footing)", ["x", "y", "cx", "cy", "px", "py"]],
-  corrida: ["Sapata corrida (strip footing)", ["x", "cx"]], circular: ["Sapata circular (circular spread footing)", ["D", "dc"]] };
-const ROT = { x: "x: comprimento da sapata (m)", y: "y: largura da sapata (m)", cx: "c<sub>x</sub>: pilar na direção x (m)", cy: "c<sub>y</sub>: pilar na direção y (m)", px: "p<sub>x</sub>: afastamento do pilar em x (m)", py: "p<sub>y</sub>: afastamento do pilar em y (m)", D: "D: diâmetro da sapata (m)", dc: "d<sub>c</sub>: diâmetro do pilar (m)" };
+  corrida: ["Sapata corrida (strip footing)", ["x", "cx", "L"]], circular: ["Sapata circular (circular spread footing)", ["D", "dc"]] };
+const ROT = { L: "Comprimento da sapata corrida, Spread footing length (m)", x: "x: comprimento da sapata (m)", y: "y: largura da sapata (m)", cx: "c<sub>x</sub>: pilar na direção x (m)", cy: "c<sub>y</sub>: pilar na direção y (m)", px: "p<sub>x</sub>: afastamento do pilar em x (m)", py: "p<sub>y</sub>: afastamento do pilar em y (m)", D: "D: diâmetro da sapata (m)", dc: "d<sub>c</sub>: diâmetro do pilar (m)" };
 const FIG = {
   centrica: '<rect x="14" y="8" width="52" height="40" fill="#dcdee2" stroke="#7b1fa2"/><rect x="33" y="21" width="14" height="14" fill="#fff" stroke="#7b1fa2"/>', excentrica: '<rect x="14" y="8" width="52" height="40" fill="#dcdee2" stroke="#7b1fa2"/><rect x="16" y="21" width="14" height="14" fill="#fff" stroke="#7b1fa2"/>',
   corrida: '<path d="M14 0v56M66 0v56" stroke="#7b1fa2" fill="none"/><rect x="14" y="0" width="52" height="56" fill="#dcdee2"/><rect x="33" y="0" width="14" height="56" fill="#fff" stroke="#7b1fa2"/>', circular: '<circle cx="40" cy="28" r="24" fill="#dcdee2" stroke="#7b1fa2"/><circle cx="40" cy="28" r="7" fill="#fff" stroke="#7b1fa2"/>' };
@@ -69,7 +69,7 @@ function montarTipo() {
   $("tipos").innerHTML = Object.keys(TIPOS).map((k) => `<button data-tipo="${k}" class="${caso.fundacao.tipo === k ? "ativa" : ""}" title="${TIPOS[k][0]}" aria-label="${TIPOS[k][0]}"><svg viewBox="0 0 80 56">${FIG[k]}</svg></button>`).join("");
   $("tipos").querySelectorAll("button").forEach((b) => b.onclick = () => {
     const g = caso.geometria, novo = b.dataset.tipo, L = numero(g.x) || numero(g.D), p = numero(g.cx) || numero(g.dc);
-    const base = { x: L, y: L, cx: p, cy: p, px: 0, py: 0, D: L, dc: p };
+    const base = { x: L, y: L, cx: p, cy: p, px: 0, py: 0, D: L, dc: p, L: g.L || "" };
     for (const k of TIPOS[novo][1]) if (g[k] === undefined || g[k] === "") g[k] = base[k];
     caso.fundacao.tipo = novo; if (novo === "circular") caso.armadura.dimensionar = false; montar();
   });

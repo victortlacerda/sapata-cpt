@@ -76,9 +76,11 @@ class Tela:
         return [c for c in self.ctrl("TEnvTextInputControl", raiz) if c.is_enabled() or not ativos]
 
     def botao(self, texto, raiz=None):
-        for c in self.ctrl("TEnvButton", raiz):
-            if c.window_text().replace("&", "").strip() == texto:
-                return c
+        for _ in range(12):                              # a janela aparece antes dos botões
+            for c in self.ctrl("TEnvButton", raiz):
+                if c.window_text().replace("&", "").strip() == texto:
+                    return c
+            time.sleep(0.4)
         raise G.ErroGeo5(f"Não achei o botão {texto}")
 
     def marcar(self, texto, ligado, raiz=None):
@@ -119,7 +121,7 @@ class Tela:
             time.sleep(0.35)
             self.erro()
             x = mostrado(campo)
-            if x is None or abs(x - round(v, casas)) < 0.51 * 10 ** -min(casas, 2):
+            if x is not None and abs(x - round(v, casas)) < 0.51 * 10 ** -min(casas, 2):
                 return
         raise G.ErroGeo5(f"O GEO5 ficou com {x} num campo em que o app digitou {v:.{casas}f}")
 
@@ -127,7 +129,12 @@ class Tela:
     def janela(self, espera=8, titulo=None):
         t0 = time.time()
         while time.time() - t0 < espera:
-            for w in self.g.app.windows():
+            try:
+                ws = self.g.app.windows()
+            except InvalidWindowHandle:                 # uma janela fechou durante a busca
+                time.sleep(0.2)
+                continue
+            for w in ws:
                 try:
                     if w.is_visible() and w.handle != self.g.main.handle and w.class_name() != "TApplication" and (titulo is None or titulo in w.window_text()):
                         return w

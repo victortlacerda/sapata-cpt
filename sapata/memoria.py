@@ -131,7 +131,10 @@ def _armadura(d, c, r, figs):
         if q:
             d.p(f"Os contornos entre 0,5·d e 2·d da face foram verificados, com desconto da reação do solo dentro de cada um. O mais solicitado fica a {br(q['dist'])} m do pilar (u = {br(q['u'])} m, FSd = {br(q['F'])} kN):")
             d.eq(r"\tau_{Rd1}=0{,}13\left(1+\sqrt{\frac{20}{d}}\right)(100\,\rho\,f_{ck})^{1/3}\,\frac{2\,d}{a}")
-            d.eq(rf"\tau_{{Sd}}=\frac{{F_{{Sd}}}}{{u\,d}}+\frac{{K\,M_{{Sd}}}}{{W_p\,d}}={tx(q['tau'], 0)}\ kPa\leq\tau_{{Rd1}}={tx(q['rd'], 0)}\ kPa")
+            d.eq(rf"\tau_{{Sd}}=\frac{{F_{{Sd}}}}{{u\,d}}+\sum\frac{{K\,(M_{{Sd}}+F_{{Sd}}\,e_u)}}{{W_p\,d}}={tx(q['tau'], 0)}\ kPa\leq\tau_{{Rd1}}={tx(q['rd'], 0)}\ kPa")
+            d.p("O contorno que passa da borda da sapata fica aberto e vai em linha reta até a borda. A distância eu, do pilar ao centroide do contorno, "
+                f"soma o momento FSd·eu ao do pilar, a favor da segurança (aqui eu,x = {br(abs(q['ex']))} m e eu,y = {br(abs(q['ey']))} m)."
+                if q["aberto"] else "O contorno fica inteiro dentro da sapata e é centrado no pilar: eu = 0.")
         else:
             d.p("O contorno a 0,5·d da face já sai da sapata: a sapata é rígida e só o contorno do pilar é verificado.")
         d.p(f"Punção sem armadura transversal: **{ok(p['ok'])}**.")

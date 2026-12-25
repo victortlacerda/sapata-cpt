@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 RHO_MIN = [(30, .150), (35, .164), (40, .179), (45, .194), (50, .208), (55, .211), (60, .219), (65, .226), (70, .233), (75, .239), (80, .245), (85, .251), (90, .256)]
 GAMA_C, GAMA_S, ES = 1.4, 1.15, 210000.0
 
@@ -67,6 +69,52 @@ def _k(r):
     return .80
 
 
+def resistente(As, b, d, fck, fyk):
+    """MRd (kN·m) da seção com As (cm²) de armadura simples."""
+    lam, alfa, eta = blocos(fck)
+    fcd, fyd = eta * alfa * fck / GAMA_C * 1000, fyk / GAMA_S * 1000
+    x = As / 1e4 * fyd / (lam * b * fcd)
+    return lam * x * b * fcd * (d - 0.5 * lam * x)
+
+
+def contorno(cx, cy, px, py, lx, ly, a, n=400):
+    """Contorno crítico à distância a da face do pilar. Onde a borda da sapata fica a menos de a, o contorno se abre e segue em
+    linha reta até ela. Devolve u, área interna, centroide de u em relação ao pilar (ex, ey) e módulos Wx e Wy."""
+    t = (np.arange(n) + 0.5) / n
+    ab = {("x", s): lx / 2 - s * px - cx / 2 for s in (1, -1)} | {("y", s): ly / 2 - s * py - cy / 2 for s in (1, -1)}      # aba até a borda
+    if any(ab[e, 1] < a and ab[e, -1] < a for e in "xy"):      # sobram só linhas retas: é cortante de viga, não punção
+        return None
+    P, dl, A = [], [], cx * cy
+
+    def junta(x, y, comp):
+        P.append(np.column_stack((np.broadcast_to(x, (n,)), np.broadcast_to(y, (n,)))))
+        dl.append(np.full(n, comp / n))
+    for s in (1, -1):
+        A += cy * min(a, ab["x", s]) + cx * min(a, ab["y", s])
+        if ab["x", s] >= a:
+            junta(s * (cx / 2 + a), cy * (t - 0.5), cy)
+        if ab["y", s] >= a:
+            junta(cx * (t - 0.5), s * (cy / 2 + a), cx)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            bx, by = ab["x", sx], ab["y", sy]
+            if bx >= a and by >= a:
+                ang = t * math.pi / 2
+                junta(sx * (cx / 2 + a * np.cos(ang)), sy * (cy / 2 + a * np.sin(ang)), a * math.pi / 2)
+                A += math.pi * a * a / 4
+                continue
+            A += min(a, bx) * min(a, by)
+            if by >= a:
+                junta(sx * (cx / 2 + bx * t), sy * (cy / 2 + a), bx)
+            elif bx >= a:
+                junta(sx * (cx / 2 + a), sy * (cy / 2 + by * t), by)
+    P, dl = np.vstack(P), np.concatenate(dl)
+    u = float(dl.sum())
+    ex, ey = float((P[:, 0] * dl).sum() / u), float((P[:, 1] * dl).sum() / u)
+    return {"u": u, "A": A, "ex": ex, "ey": ey, "Wx": float((np.abs(P[:, 0] - ex) * dl).sum()), "Wy": float((np.abs(P[:, 1] - ey) * dl).sum()),
+            "aberto": min(ab.values()) < a}
+
+
 def direcao(c, s, sol, eixo, a):
     f, g, m = c["fundacao"], c["geometria"], c["material"]
     corr = f["tipo"] == "corrida"
@@ -102,10 +150,7 @@ def direcao(c, s, sol, eixo, a):
     esp = (larg / n if corr else (larg - 2 * a["cob"] / 1000 - fi / 1000) / max(1, n - 1)) if n else None
     Mrd = None
     if asf:
-        lam, alfa, eta = blocos(m["fck"])
-        fcd, fyd = eta * alfa * m["fck"] / GAMA_C * 1000, m["fyk"] / GAMA_S * 1000
-        xr = asf / 1e4 * fyd / (lam * larg * fcd)
-        Mrd = lam * xr * larg * fcd * (d - 0.5 * lam * xr)
+        Mrd = resistente(asf, larg, d, m["fck"], m["fyk"])
     return {**pior, "eixo": eixo, "Md": Md, "Vd": a["gama_f"] * pior["V"], "d": d, "larg": larg, "As": As, "x": x, "As_min": amin, "As_req": req, "n": n, "fi": fi,
             "As_efe": asf, "esp": esp, "esp_max": esp_max, "Mrd": Mrd, "ok": bool(req and asf >= req - 1e-6 and esp <= esp_max + 1e-9)}
 
@@ -131,16 +176,15 @@ def puncao(c, s, sol, dx, dy, a):
             face = {"tau": t2, "rd": rd2, "u": 2 * (cx + cy), "carga": r["carga"], "F": N}
         for i in range(2, 9):
             dist = 0.25 * i * d
-            if cx / 2 + dist + abs(px) > s["lx"] / 2 or cy / 2 + dist + abs(py) > s["ly"] / 2:
+            k = contorno(cx, cy, px, py, s["lx"], s["ly"], dist)
+            if k is None:
                 break
-            Ain = cx * cy + 2 * (cx + cy) * dist + math.pi * dist ** 2
-            u = 2 * (cx + cy) + 2 * math.pi * dist
+            Ain, u = k["A"], k["u"]
             F = N * (1 - Ain / s["A"])
-            wp = lambda c1, c2: c1 * c1 / 2 + c1 * c2 + 2 * c2 * dist + 4 * dist ** 2 + math.pi * dist * c1  # noqa: E731,B023
-            tau = F / (u * d) + _k(cx / cy) * My / (wp(cx, cy) * d) + _k(cy / cx) * Mx / (wp(cy, cx) * d)
+            tau = F / (u * d) + _k(cx / cy) * (My + F * abs(k["ex"])) / (k["Wx"] * d) + _k(cy / cx) * (Mx + F * abs(k["ey"])) / (k["Wy"] * d)
             rd1 = 0.13 * (1 + math.sqrt(20 / (d * 100))) * (100 * rho * m["fck"]) ** (1 / 3) * 2 * d / dist * 1000
             if pior is None or tau / rd1 > pior["tau"] / pior["rd"]:
-                pior = {"tau": tau, "rd": rd1, "u": u, "dist": dist, "F": F, "Ain": Ain, "carga": r["carga"]}
+                pior = {"tau": tau, "rd": rd1, "u": u, "dist": dist, "F": F, "Ain": Ain, "carga": r["carga"], "aberto": k["aberto"], "ex": k["ex"], "ey": k["ey"]}
     return {"d": d, "rho": rho, "face": face, "contorno": pior, "ok": face["tau"] <= face["rd"] and (pior is None or pior["tau"] <= pior["rd"])}
 
 

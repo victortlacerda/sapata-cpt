@@ -57,7 +57,7 @@ def usar(log=print, espera=1800):
                 avisou = True
             if time.time() - t0 > espera:
                 raise RuntimeError(f"O GEO5 continua em uso por outro programa. Se nenhum estiver rodando, apague {ARQ}") from None
-            time.sleep(2)
+            time.sleep(0.4)
             if not ARQ.exists():
                 _pausa(log)                    # a trava que saiu pode ter sido a deste mesmo app
     try:
