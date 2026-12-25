@@ -16,7 +16,8 @@ O cálculo manual e a memória funcionam sem o GEO5. A conferência precisa do G
 ## O que faz
 
 * **Fundações**: sapata isolada centrada, isolada excêntrica, corrida e circular, escolhidas por figura.
-* **Ensaios CPT**: um ou vários, colados como tabela ou lidos de arquivo de texto. O cálculo usa o ensaio mais
+* **Ensaios CPT**: um ou vários, colados como tabela ou lidos de arquivo de texto ou importados da planilha
+  padrão .xlsx (botão para baixar na aba CPT; cada aba da planilha é um ensaio). O cálculo usa o ensaio mais
   desfavorável, a média ou um escolhido.
 * **Capacidade de carga**: Meyerhof, Schmertmann ou Skempton; capacidade horizontal drenada ou não drenada.
 * **Recalque**: Schmertmann, com a carga de serviço.

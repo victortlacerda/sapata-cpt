@@ -44,3 +44,4 @@ th:first-child, td:first-child { text-align:left; } td input:not([type=checkbox]
 #v3d { height:320px; } #corte, #planta { position:relative; } #corte svg, #planta svg { display:block; width:100%; height:auto; }
 .figuras button { width:92px; height:74px; } .aviso { color:#8a5a00; margin:4px 0; } #resultado table { width:100%; }
 @media (max-width:980px) { .duas { grid-template-columns:minmax(0,1fr); } }
+a.botao { display:inline-block; padding:6px 12px; border:1px solid var(--linha); border-radius:4px; background:#fff; color:inherit; text-decoration:none; } a.botao:hover { background:#eef3f7; }

@@ -1,4 +1,5 @@
 numpy
+openpyxl
 matplotlib
 Pillow
 python-docx

@@ -55,6 +55,18 @@ function montarCpts() {
   });
 }
 
+// planilha .xlsx: o servidor lê e devolve um ensaio por aba preenchida
+async function importarPlanilha(arq) {
+  const av = $("aviso-planilha"), diz = (t, c) => { av.textContent = t; av.className = c; };
+  try {
+    const b64 = await new Promise((ok, falha) => { const l = new FileReader(); l.onload = () => ok(l.result.split(",")[1] || ""); l.onerror = () => falha(l.error); l.readAsDataURL(arq); });
+    const es = (await api("/api/ler_planilha", { arquivo: b64 })).ensaios;
+    if (!confirm(`Trocar os ensaios que estão na tela pelos ${es.length} da planilha (${es.map((e) => e.nome).join(", ")})?`)) return;
+    caso.cpts = es.map((e) => ({ nome: e.nome, dh: e.dh, pontos: e.pontos.map((p) => p.map(mostrar).join("\t")).join("\n") })); montarCpts(); opcoesCpt(); mudou();
+    diz("Importado: " + es.map((e) => `${e.nome} (${e.pontos.length} leituras)`).join(", ") + ".", "ok");
+  } catch (e) { diz(e.message, "nok"); }
+}
+
 function tabela(id, lista, cols, minimo) {
   const tb = $(id).tBodies[0];
   tb.innerHTML = lista.map((l, i) => "<tr>" + cols.map(([k, t]) => `<td>${t === "tipo" ? `<select data-i="${i}" data-k="tipo"><option value="projeto">projeto (Design)</option><option value="servico">serviço (Service)</option></select>`
@@ -144,6 +156,7 @@ document.querySelectorAll("#abas button").forEach((b) => b.onclick = () => {
   document.querySelectorAll("#abas button").forEach((x) => x.classList.toggle("ativa", x === b));
   document.querySelectorAll(".aba").forEach((x) => { x.hidden = x.id !== "aba-" + b.dataset.aba; });
 });
+$("importar-planilha").onclick = () => $("arq-planilha").click(); $("arq-planilha").onchange = async (e) => { const f = e.target.files[0]; if (f) await importarPlanilha(f); e.target.value = ""; };
 $("mais-cpt").onclick = () => { let n = caso.cpts.length + 1; while (caso.cpts.some((c) => c.nome === `CPT-0${n}`)) n++; caso.cpts.push({ nome: `CPT-0${n}`, dh: 0, pontos: "" }); montarCpts(); opcoesCpt(); mudou(); };
 $("mais-camada").onclick = () => { caso.camadas.push({ nome: `Camada ${caso.camadas.length + 1}` }); montarCamadas(); mudou(); };
 $("mais-carga").onclick = () => { caso.cargas.push({ nome: `Carga ${caso.cargas.length + 1}`, tipo: "projeto", Mx: 0, My: 0, Hx: 0, Hy: 0 }); montarCargas(); mudou(); };

@@ -44,6 +44,8 @@
   <div class="aba" id="aba-cpt" hidden>
     <h2>Ensaios <small>CPT</small></h2>
     <p class="dica">Cole a tabela ou abra um arquivo de texto (txt ou csv) com três colunas: profundidade (m), resistência de ponta q<sub>c</sub> (MPa) e atrito lateral f<sub>s</sub> (kPa). O f<sub>s</sub> é opcional e não entra na sapata. As profundidades contam da boca do ensaio.</p>
+    <p class="acoes"><a class="botao" href="/api/planilha_padrao_CPT.xlsx" download>Baixar planilha padrão (.xlsx)</a> <button type="button" id="importar-planilha">Importar planilha (.xlsx)</button><input type="file" id="arq-planilha" accept=".xlsx" hidden></p>
+    <p class="dica" id="aviso-planilha" role="status">Preencha a planilha padrão e importe: cada aba vira um ensaio.</p>
     <div id="cpts"></div>
     <button id="mais-cpt">+ ensaio</button>
     <h2>Ensaio usado no cálculo <small>Analysis for</small></h2>
