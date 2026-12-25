@@ -11,7 +11,7 @@ Dê dois cliques em `PROGRAMA_GEO5.bat`. A interface abre no navegador. Na prime
 pip install -r requirements.txt
 ```
 
-O cálculo manual e a memória funcionam sem o GEO5. A conferência precisa do GEO5 2024 instalado.
+O cálculo manual e a memória funcionam sem o GEO5. A conferência precisa do GEO5 2024 instalado; veja [GEO5.md](GEO5.md).
 
 ## O que faz
 

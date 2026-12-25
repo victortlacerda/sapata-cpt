@@ -125,6 +125,8 @@ def comparar(c, r, geo):
         nota += " Na punção a tolerância é de 2 % na face do pilar e de 5 % em τRd1, que o relatório do GEO5 mostra até 3,5 % menor que a expressão da norma. No momento, o GEO5 soma o peso do reaterro à reação do solo sem descontá-lo; a memória desconta. Ele também põe sempre a maior tensão na ponta do balanço."
     if abs(c["fundacao"]["hz"] - c["fundacao"]["d"]) > 1e-9:
         nota += " O GEO5 conta a sobrecarga na base a partir do terreno original (hz); a memória conta a partir do terreno acabado (d), a favor da segurança."
+    if c["fundacao"]["tipo"] == "corrida":
+        nota += " Na sapata corrida, o GEO5 usa sempre χ = 3,5 e zona de influência de 4·b, e o expoente ml na inclinação da carga; a memória interpola χ e a zona pela relação L/b e usa mb, da direção em que H atua."
     if c["fundacao"]["tipo"] == "circular":
         nota += " Na sapata circular, o GEO5 usa o quadrado de mesma área e tira 2·e de um lado; a memória usa a área efetiva exata do círculo, um pouco menor."
     if c["na"] is not None and c["na"] < c["fundacao"]["hz"]:

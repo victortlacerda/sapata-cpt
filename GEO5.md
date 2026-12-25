@@ -17,11 +17,26 @@ faria, com a biblioteca **pywinauto**.
 
 ## O que o GEO5 faz, medido nos relatórios
 
-* **Schmertmann:** iq = (1 − H/V)^m e iγ = (1 − H/V)^(m − 1). A memória usa m + 1 no termo γ (Vesić), a favor da segurança;
-  a comparação usa o expoente do GEO5.
+A memória segue a norma ou a literatura; a comparação refaz a conta com as escolhas do GEO5.
+
+* **Cargas:** não há projeto e serviço. Na comparação, todas as cargas entram em todas as verificações.
+* **Schmertmann:** iq = (1 − H/V)^m e iγ = (1 − H/V)^(m − 1). A memória usa m + 1 no termo γ (Vesić).
+* **Sobrecarga:** tensão efetiva na base contada do terreno original (hz). A memória conta do terreno acabado (d).
 * **Skempton:** σv0 é a média das tensões efetivas na base e a 1,5·bef.
-* **Recalque:** dois diagramas de influência, o da sapata quadrada e o da corrida, interpolados por lef/bef em cada profundidade.
-* **Cargas:** o GEO5 não separa projeto de serviço. Na comparação, todas as cargas entram em todas as verificações.
-* **Punção:** taxa de armadura sobre a altura total e momentos somados como vetores. A memória usa a soma direta da NBR 6118.
+* **Água:** o empuxo não é descontado do peso da sapata e do reaterro, e o Cw2 de Meyerhof conta o nível d'água do terreno original.
+  A memória desconta o empuxo e conta do terreno acabado.
+* **Recalque:** diagramas de influência da sapata quadrada e da corrida, interpolados por lef/bef em cada profundidade.
+* **Corrida:** χ = 3,5, zona de 4·b e expoente ml sempre. A memória interpola por L/b e usa mb.
+* **Circular:** quadrado de mesma área, com 2·e tirado de um lado. A memória usa a área efetiva exata do círculo.
+* **Momento na face do pilar:** o reaterro entra na reação do solo sem ser descontado por cima, e a maior tensão fica sempre na ponta do
+  balanço. A memória desconta o peso e usa a tensão real.
+* **Punção:** taxa de armadura sobre a altura total e momentos somados como vetores. Contorno que passa da borda fica aberto, com ramos
+  retos até ela, e soma FSd·e do centroide do contorno. A memória usa o mesmo contorno, com soma direta (NBR 6118).
+  O τRd1 do relatório saiu até 3,5 % menor que a expressão da norma no contorno a 0,75·d; a causa não foi identificada.
+
+## Travamento na importação
+
+A janela "Adding or updating tests" às vezes não fecha. O programa prende o GEO5 a um núcleo do processador durante a importação
+e confirma com uma tecla solta. Se ainda travar, fecha a janela e importa de novo.
 
 `python testes/ref_geo5.py` repete a comparação com os relatórios guardados, sem abrir o GEO5.

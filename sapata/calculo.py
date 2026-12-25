@@ -140,7 +140,7 @@ def solicitacao(c, s, q):
         a, b, A = ef
         r.update(xef=a, yef=b, Aef=A, sigma=V / A)
         if f["tipo"] == "corrida":
-            r.update(bef=min(a, g["L"]), lef=max(a, g["L"]), theta=0.0 if a >= g["L"] else math.pi / 2)
+            r.update(bef=min(a, g["L"]), lef=max(a, g["L"]), theta=0.0 if a >= g["L"] or c.get("modo_geo5") else math.pi / 2)      # o GEO5 usa sempre ml na corrida
         else:
             r.update(bef=min(a, b), lef=max(a, b))
             maior = q["Hx"] if a >= b else q["Hy"]
@@ -213,7 +213,10 @@ def recalque(c, s, r, p):
     ly = c["geometria"]["L"] if f["tipo"] == "corrida" else s["ly"]
     B, L = min(s["lx"], ly), max(s["lx"], ly)                       # fim da zona de influência com os lados inteiros, como no GEO5
     zf = 2 * B * (1 + (min(10.0, L / B) - 1) / 9)
-    out = {"b": b, "l": l, "lb": lb, "u": u, "chi": 2.5 + u, "zf": zf, "s_or": s_or, "sigma": r["sigma"], "sol": sol, "carga": r["carga"],
+    chi = 2.5 + u
+    if c.get("modo_geo5") and f["tipo"] == "corrida":                         # o GEO5 usa χ = 3,5 e 4·b em toda sapata corrida
+        chi, zf = 3.5, 4 * s["lx"]
+    out = {"b": b, "l": l, "lb": lb, "u": u, "chi": chi, "zf": zf, "s_or": s_or, "sigma": r["sigma"], "sol": sol, "carga": r["carga"],
            "completo": p[-1][0] >= hz + zf - 1e-9, "t": k["t"], "C2": 1 + 0.2 * math.log10(k["t"] / 0.1), "szp1": sigma_v(c, hz + b / 2), "szp2": sigma_v(c, hz + b)}
     if sol <= 0:
         return {**out, "C1": 0.5, "Izp1": 0.5, "Izp2": 0.5, "soma": 0.0, "s": 0.0, "fatias": []}
