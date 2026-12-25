@@ -74,7 +74,7 @@ function montarTipo() {
     caso.fundacao.tipo = novo; if (novo === "circular") caso.armadura.dimensionar = false; montar();
   });
   const t = TIPOS[caso.fundacao.tipo]; $("tipo-nome").textContent = t ? t[0] : "";
-  $("campos-geo").innerHTML = (t ? t[1] : []).map((k) => `<label>${ROT[k]}<input id="f_${k}" type="text" inputmode="decimal"></label>`).join("");
+  $("campos-geo").innerHTML = (t ? t[1] : []).map((k) => `<label>${k === "x" && caso.fundacao.tipo === "corrida" ? "x: largura da sapata (m)" : ROT[k]}<input id="f_${k}" type="text" inputmode="decimal"></label>`).join("");
   (t ? t[1] : []).forEach((k) => campo(k, caso.geometria, k));
 }
 
